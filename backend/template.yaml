@@ -157,6 +157,12 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: list_donations.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::${AnnSetuPhotosBucket}/*'
       Events:
         ListDonations:
           Type: HttpApi
@@ -169,6 +175,12 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: claim_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
       Events:
         ClaimDonation:
           Type: HttpApi
@@ -181,6 +193,12 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: deliver_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
       Events:
         DeliverDonation:
           Type: HttpApi
@@ -193,11 +211,23 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: expire_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
 
   UploadUrlFunction:
     Type: AWS::Serverless::Function
     Properties:
       Handler: upload_url.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub 'arn:${AWS::Partition}:s3:::${AnnSetuPhotosBucket}/*'
       Events:
         UploadUrl:
           Type: HttpApi
