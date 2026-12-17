@@ -1,0 +1,236 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: AnnSetu backend - festive food donation network (API, donations store, photo uploads, alerts, lifecycle automation)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Email address subscribed to AnnSetu donation alerts
+
+Globals:
+  Function:
+    Runtime: python3.12
+    CodeUri: ./src
+    Timeout: 15
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref AnnSetuDonationsTable
+        BUCKET_NAME: !Ref AnnSetuPhotosBucket
+
+Resources:
+  AnnSetuDonationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      KeySchema:
+        - AttributeName: donationId
+          KeyType: HASH
+      AttributeDefinitions:
+        - AttributeName: donationId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: urgency_score
+          AttributeType: N
+      GlobalSecondaryIndexes:
+        - IndexName: StatusIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: urgency_score
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  AnnSetuPhotosBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      CorsConfiguration:
+        CorsRules:
+          - AllowedMethods:
+              - PUT
+              - GET
+            AllowedOrigins:
+              - '*'
+            AllowedHeaders:
+              - '*'
+
+  AnnSetuAlertsTopic:
+    Type: AWS::SNS::Topic
+
+  AnnSetuAlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref AnnSetuAlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  AnnSetuLifecycleRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: !Sub states.${AWS::Region}.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AnnSetuLifecyclePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref AnnSetuAlertsTopic
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ExpireDonationFunction.Arn
+
+  AnnSetuLifecycleStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      RoleArn: !GetAtt AnnSetuLifecycleRole.Arn
+      DefinitionString: !Sub |
+        {
+          "Comment": "AnnSetu donation lifecycle: announce new donation, wait until expiry, then expire it",
+          "StartAt": "NotifyPosted",
+          "States": {
+            "NotifyPosted": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sns:publish",
+              "Parameters": {
+                "TopicArn": "${AnnSetuAlertsTopic}",
+                "Message.$": "$"
+              },
+              "Next": "WaitUntilExpiry"
+            },
+            "WaitUntilExpiry": {
+              "Type": "Wait",
+              "TimestampPath": "$.safe_until",
+              "Next": "CheckAndExpire"
+            },
+            "CheckAndExpire": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${ExpireDonationFunction.Arn}",
+                "Payload.$": "$"
+              },
+              "End": true
+            }
+          }
+        }
+
+  AnnSetuHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - GET
+          - POST
+          - PUT
+          - OPTIONS
+        AllowHeaders:
+          - '*'
+
+  CreateDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: create_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+          STATE_MACHINE_ARN: !Ref AnnSetuLifecycleStateMachine
+      Events:
+        CreateDonation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations
+
+  ListDonationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: list_donations.lambda_handler
+      Events:
+        ListDonations:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: get
+            Path: /donations
+
+  ClaimDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: claim_donation.lambda_handler
+      Events:
+        ClaimDonation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations/{id}/claim
+
+  DeliverDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: deliver_donation.lambda_handler
+      Events:
+        DeliverDonation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations/{id}/deliver
+
+  ExpireDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: expire_donation.lambda_handler
+
+  UploadUrlFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: upload_url.lambda_handler
+      Events:
+        UploadUrl:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: get
+            Path: /upload-url
+
+  ChefBotFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: chefbot.lambda_handler
+      Events:
+        ChefBot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /chefbot
+
+Outputs:
+  ApiUrl:
+    Description: Base invoke URL of the AnnSetu HTTP API
+    Value: !Sub https://${AnnSetuHttpApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/
+  TableName:
+    Description: Name of the donations DynamoDB table
+    Value: !Ref AnnSetuDonationsTable
+  BucketName:
+    Description: Name of the photos S3 bucket
+    Value: !Ref AnnSetuPhotosBucket
+  TopicArn:
+    Description: ARN of the alerts SNS topic
+    Value: !Ref AnnSetuAlertsTopic
+  StateMachineArn:
+    Description: ARN of the donation lifecycle state machine
+    Value: !Ref AnnSetuLifecycleStateMachine
