@@ -19,6 +19,46 @@ Globals:
         BUCKET_NAME: !Ref AnnSetuPhotosBucket
 
 Resources:
+  AnnSetuUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: AnnSetuUserPool
+      UsernameAttributes:
+        - email
+      AutoVerifiedAttributes:
+        - email
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+      Schema:
+        - Name: email
+          Required: true
+          Mutable: true
+        - Name: role
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+        - Name: phone_number
+          AttributeDataType: String
+          Mutable: true
+          Required: false
+
+  AnnSetuUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: AnnSetuUserPoolClient
+      UserPoolId: !Ref AnnSetuUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+        - ALLOW_USER_SRP_AUTH
+      PreventUserExistenceErrors: ENABLED
+
   AnnSetuDonationsTable:
     Type: AWS::DynamoDB::Table
     Properties:
@@ -135,7 +175,17 @@ Resources:
           - PUT
           - OPTIONS
         AllowHeaders:
-          - '*'
+          - Authorization
+          - Content-Type
+      Auth:
+        DefaultAuthorizer: CognitoJwtAuth
+        Authorizers:
+          CognitoJwtAuth:
+            IdentitySource: "$request.header.Authorization"
+            JwtConfiguration:
+              audience:
+                - !Ref AnnSetuUserPoolClient
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${AnnSetuUserPool}
 
   CreateDonationFunction:
     Type: AWS::Serverless::Function
@@ -249,6 +299,29 @@ Resources:
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
 
+  CancelDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: cancel_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
+      Events:
+        CancelDonation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations/{id}/cancel
+
   UploadUrlFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -295,3 +368,9 @@ Outputs:
   StateMachineArn:
     Description: ARN of the donation lifecycle state machine
     Value: !Ref AnnSetuLifecycleStateMachine
+  UserPoolId:
+    Description: Cognito User Pool ID
+    Value: !Ref AnnSetuUserPool
+  UserPoolClientId:
+    Description: Cognito User Pool Client ID
+    Value: !Ref AnnSetuUserPoolClient
