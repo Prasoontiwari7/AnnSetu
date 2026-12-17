@@ -2,6 +2,7 @@ import json
 import os
 import uuid
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 
 import boto3
 
@@ -33,8 +34,8 @@ def lambda_handler(event, context):
         'donationId': str(uuid.uuid4()),
         'status': 'OPEN',
         'food_type': food_type,
-        'hours_since_cooked': hours_since_cooked,
-        'ambient_temp_c': ambient_temp_c,
+        'hours_since_cooked': Decimal(str(hours_since_cooked)),
+        'ambient_temp_c': Decimal(str(ambient_temp_c)),
         'urgency_score': urgency_score,
         'safe_until': safe_until.strftime('%Y-%m-%dT%H:%M:%SZ'),
         'created_at': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
@@ -45,7 +46,7 @@ def lambda_handler(event, context):
     TABLE.put_item(Item=donation)
     execution = STATES.start_execution(
         stateMachineArn=os.environ['STATE_MACHINE_ARN'],
-        input=json.dumps(donation))
+        input=json.dumps(donation, default=_decimal_default))
     TABLE.update_item(
         Key={'donationId': donation['donationId']},
         UpdateExpression='SET executionArn = :arn',
@@ -56,4 +57,11 @@ def lambda_handler(event, context):
 
 
 def _respond(status_code, body):
-    return {'statusCode': status_code, 'headers': HEADERS, 'body': json.dumps(body)}
+    return {'statusCode': status_code, 'headers': HEADERS,
+            'body': json.dumps(body, default=_decimal_default)}
+
+
+def _decimal_default(value):
+    if isinstance(value, Decimal):
+        return int(value) if value == value.to_integral_value() else float(value)
+    raise TypeError('Unsupported type: ' + type(value).__name__)

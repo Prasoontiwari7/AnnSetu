@@ -145,6 +145,17 @@ Resources:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
           STATE_MACHINE_ARN: !Ref AnnSetuLifecycleStateMachine
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
+            - Effect: Allow
+              Action: states:StartExecution
+              Resource: !GetAtt AnnSetuLifecycleStateMachine.Arn
       Events:
         CreateDonation:
           Type: HttpApi
@@ -182,6 +193,11 @@ Resources:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
       Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
       Events:
@@ -200,6 +216,11 @@ Resources:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
       Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
       Events:
@@ -218,6 +239,13 @@ Resources:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
       Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
 
