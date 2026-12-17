@@ -3,3 +3,9 @@ samconfig.toml
 __pycache__/
 *.pyc
 .env
+.env.local
+node_modules/
+dist/
+.aws-sam/
+out/
+frontend/public/hero/annsetu-hero-film.mp4

@@ -1,0 +1,31 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: AnnSetu AWS Location Service API Key for geocoding and volunteer commute routing
+
+Resources:
+  AnnSetuLocationKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: AnnSetuLocationKey
+      Description: AnnSetu frontend geocoding and commute routing key
+      NoExpiry: true
+      ForceDelete: true
+      Restrictions:
+        AllowActions:
+          - geo-places:Geocode
+          - geo-places:ReverseGeocode
+          - geo-places:Suggest
+          - geo-routes:CalculateRoutes
+        AllowResources:
+          - !Sub arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default
+          - !Sub arn:${AWS::Partition}:geo-routes:${AWS::Region}::provider/default
+        AllowReferers:
+          - http://localhost:3000/*
+          - http://127.0.0.1:3000/*
+          - http://localhost:5173/*
+          - https://*.amplifyapp.com/*
+
+Outputs:
+  LocationKeyArn:
+    Value: !GetAtt AnnSetuLocationKey.Arn
+  LocationKeyName:
+    Value: !Ref AnnSetuLocationKey
