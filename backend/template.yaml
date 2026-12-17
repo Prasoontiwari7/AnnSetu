@@ -9,7 +9,7 @@ Parameters:
 
 Globals:
   Function:
-    Runtime: python3.12
+    Runtime: python3.10
     CodeUri: ./src
     Timeout: 15
     MemorySize: 256
