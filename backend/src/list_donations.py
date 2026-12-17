@@ -13,7 +13,8 @@ def lambda_handler(event, context):
     status = (event.get('queryStringParameters') or {}).get('status', 'OPEN')
     result = TABLE.query(
         IndexName='StatusIndex',
-        KeyConditionExpression='status = :status',
+        KeyConditionExpression='#status = :status',
+        ExpressionAttributeNames={'#status': 'status'},
         ExpressionAttributeValues={':status': status},
         ScanIndexForward=False)
 

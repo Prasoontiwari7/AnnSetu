@@ -163,6 +163,9 @@ Resources:
             - Effect: Allow
               Action: s3:GetObject
               Resource: !Sub 'arn:${AWS::Partition}:s3:::${AnnSetuPhotosBucket}/*'
+            - Effect: Allow
+              Action: dynamodb:Query
+              Resource: !Sub '${AnnSetuDonationsTable.Arn}/index/*'
       Events:
         ListDonations:
           Type: HttpApi
