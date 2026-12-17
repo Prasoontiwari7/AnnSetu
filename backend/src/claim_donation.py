@@ -34,6 +34,7 @@ def lambda_handler(event, context):
                 ':claimed': 'CLAIMED',
                 ':by': claimed_by_id,
                 ':email': volunteer_email,
+                ':open': 'OPEN',
             },
             ConditionExpression='#status = :open',
         )

@@ -85,9 +85,10 @@ def lambda_handler(event, context):
         donation["image_key"] = image_key
 
     TABLE.put_item(Item=donation)
+    alert_payload = {k: v for k, v in donation.items() if k not in ("phone", "exactAddress")}
     execution = STATES.start_execution(
         stateMachineArn=os.environ["STATE_MACHINE_ARN"],
-        input=json.dumps(donation, default=decimal_default),
+        input=json.dumps(alert_payload, default=decimal_default),
     )
     TABLE.update_item(
         Key={"donationId": donation["donationId"]},

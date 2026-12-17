@@ -31,6 +31,7 @@ def lambda_handler(event, context):
             item = dict(item)  # shallow copy
             item.pop('phone', None)
             item.pop('exactAddress', None)
+            item.pop('volunteer_email', None)
         if item.get('image_key'):
             item['image_url'] = S3.generate_presigned_url(
                 'get_object',
