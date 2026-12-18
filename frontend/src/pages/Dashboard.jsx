@@ -135,7 +135,7 @@ export default function Dashboard() {
     }
   }, [session, reloadTick])
 
-  const role = session?.user?.role || ''
+  const role = session?.user?.role || 'donor'
   const meta = ROLE_META[role] || null
   const userId = session?.user?.sub
   const isDonorRole = role === 'donor' || role === 'restaurant'
@@ -391,30 +391,6 @@ export default function Dashboard() {
             >
               Create account
             </button>
-          </div>
-        </div>
-      )
-    }
-
-    if (!meta) {
-      return (
-        <div className="card-surface empty-state">
-          <p style={{ margin: '0 0 6px', color: 'var(--ink)', fontWeight: 600 }}>
-            No role is set on your account yet.
-          </p>
-          <div className="muted-label">
-            Pick a workspace below — the backend still verifies ownership for every action.
-          </div>
-          <div className="dash-quick-row">
-            <Link className="pill-btn" to="/donate">
-              I donate food
-            </Link>
-            <Link className="pill-btn-outline" to="/donations?status=OPEN">
-              I claim donations (NGO)
-            </Link>
-            <Link className="pill-btn-outline" to="/donations?status=CLAIMED">
-              I deliver (Volunteer)
-            </Link>
           </div>
         </div>
       )

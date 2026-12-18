@@ -5,6 +5,7 @@ import {
   confirmSignUpCode,
   getStoredSession,
   resendConfirmationCode,
+  setSessionRole,
   signInWithPassword,
   signUpWithEmail,
   subscribeAuth,
@@ -355,13 +356,25 @@ export default function Navbar() {
           <div className="identity-form">
             <p className="identity-sub">
               Signed in via Amazon Cognito as <strong>{session.user.email}</strong>.
-              {roleLabel && (
-                <>
-                  {' '}
-                  Role: <strong>{roleLabel}</strong>
-                </>
-              )}
             </p>
+            <div className="identity-field">
+              <span className="field-label">Workspace role</span>
+              <div className="role-cards" role="radiogroup" aria-label="Workspace role">
+                {ROLE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={session.user.role === option.value}
+                    className="role-card-choice"
+                    onClick={() => setSessionRole(session, option.value)}
+                  >
+                    <span className="role-card-title">{option.label}</span>
+                    <span className="role-card-sub">{option.sub}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="identity-actions">
               <button
                 type="button"

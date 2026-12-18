@@ -44,6 +44,13 @@ export function getStoredSession() {
     if (!raw) return null
     const parsed = JSON.parse(raw)
     if (!parsed?.idToken) return null
+    // Backward compatibility: older accounts may have read-only Cognito
+    // custom:role attributes, so hydrate the role from the client-side
+    // preference stored per email.
+    if (!parsed.user?.role && parsed.user?.email) {
+      const pref = getStoredRolePreference(parsed.user.email)
+      if (pref) parsed.user.role = pref
+    }
     return parsed
   } catch {
     return null
@@ -88,6 +95,48 @@ function notifyListeners(session) {
 export function subscribeAuth(fn) {
   listeners.add(fn)
   return () => listeners.delete(fn)
+}
+
+// ---------------------------------------------------------------------------
+// Workspace role preference persistence.
+// The role can also be set locally (localStorage keyed by user email) so
+// accounts with read-only Cognito custom:role attributes still get a role.
+// ---------------------------------------------------------------------------
+
+const ROLE_PREFS_KEY = 'annsetu_role_prefs'
+
+function readRolePrefs() {
+  try {
+    return JSON.parse(localStorage.getItem(ROLE_PREFS_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+
+export function getStoredRolePreference(email) {
+  if (!email) return ''
+  const prefs = readRolePrefs()
+  return prefs[email] || ''
+}
+
+export function storeRolePreference(email, role) {
+  if (!email || !role) return
+  const prefs = readRolePrefs()
+  prefs[email] = role
+  try {
+    localStorage.setItem(ROLE_PREFS_KEY, JSON.stringify(prefs))
+  } catch {}
+}
+
+export function setSessionRole(session, role) {
+  if (!session?.user?.email) return session
+  storeRolePreference(session.user.email, role)
+  session.user.role = role
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
+  } catch {}
+  notifyListeners(session)
+  return session
 }
 
 export async function signInWithPassword(email, password) {

@@ -351,11 +351,11 @@ export default function Home() {
                 </Link>
               </article>
 
-              <article className="role-card is-dark">
+              <article className="role-card">
                 <div>
                   <div className="role-top">
                     <div className="role-num">03</div>
-                    <div className="role-icon-badge is-dark">
+                    <div className="role-icon-badge">
                       <VolunteerIcon size={20} />
                     </div>
                   </div>
