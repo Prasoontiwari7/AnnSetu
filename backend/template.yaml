@@ -96,6 +96,20 @@ Resources:
             AllowedHeaders:
               - '*'
 
+  AnnSetuPlaceIndex:
+    Type: AWS::Location::PlaceIndex
+    Properties:
+      IndexName: AnnSetuPlaceIndex
+      DataSource: Here
+      DataSourceConfiguration:
+        IntendedUse: SingleUse
+
+  AnnSetuRouteCalculator:
+    Type: AWS::Location::RouteCalculator
+    Properties:
+      CalculatorName: AnnSetuRouteCalculator
+      DataSource: Here
+
   AnnSetuAlertsTopic:
     Type: AWS::SNS::Topic
 
@@ -351,6 +365,50 @@ Resources:
             ApiId: !Ref AnnSetuHttpApi
             Method: post
             Path: /chefbot
+
+  LocationSearchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: location_service.search_handler
+      Environment:
+        Variables:
+          PLACE_INDEX_NAME: !Ref AnnSetuPlaceIndex
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - geo:SearchPlaceIndexForText
+                - geo:SearchPlaceIndexForPosition
+              Resource: !GetAtt AnnSetuPlaceIndex.Arn
+      Events:
+        LocationSearch:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /location/search
+
+  LocationRouteFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: location_service.route_handler
+      Environment:
+        Variables:
+          ROUTE_CALCULATOR_NAME: !Ref AnnSetuRouteCalculator
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: geo:CalculateRoute
+              Resource: !GetAtt AnnSetuRouteCalculator.Arn
+      Events:
+        LocationRoute:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /location/route
 
 Outputs:
   ApiUrl:

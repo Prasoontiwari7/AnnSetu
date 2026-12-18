@@ -8,6 +8,8 @@ from typing import Any, Optional
 
 HEADERS = {"Content-Type": "application/json", "Access-Control-Allow-Origin": "*"}
 
+ALLOWED_ROLES = {"donor", "restaurant", "ngo", "volunteer"}
+
 
 def ok(body: Any, status_code: int = 200) -> dict:
     """Standard successful response with CORS headers and Decimal serialization."""
