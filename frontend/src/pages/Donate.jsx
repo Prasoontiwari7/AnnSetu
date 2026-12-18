@@ -64,8 +64,12 @@ export default function Donate() {
       const [lng, lat] = await getCurrentBrowserPosition()
       const resolved = await reverseGeocode(lng, lat)
       const tag = formatCoordsTag(lng, lat)
-      setLocation(`${resolved.neighborhood} ${tag}`.slice(0, 200))
-      setExactAddress(resolved.address.slice(0, 300))
+      const area =
+        resolved.neighborhood && resolved.neighborhood !== tag ? `${resolved.neighborhood} ` : ''
+      setLocation(`${area}${tag}`.slice(0, 200))
+      setExactAddress(
+        resolved.address && resolved.address !== tag ? resolved.address.slice(0, 300) : ''
+      )
     } catch (err) {
       setGpsError(err.message || 'Could not detect GPS location.')
     } finally {
@@ -179,9 +183,22 @@ export default function Donate() {
                   Sign in with your Amazon Cognito account to publish surplus meals.
                 </div>
               </div>
-              <button type="button" className="pill-btn" onClick={openSignInModal}>
-                Sign in / Create account
-              </button>
+              <div className="auth-button-row">
+                <button
+                  type="button"
+                  className="pill-btn-outline"
+                  onClick={() => openSignInModal('signin')}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  onClick={() => openSignInModal('signup')}
+                >
+                  Create account
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -309,7 +326,11 @@ export default function Donate() {
                   ))}
                 </div>
               )}
-              {gpsError && <span className="form-hint" style={{ color: '#9b2615' }}>{gpsError}</span>}
+              {gpsError && (
+                <span className="form-hint" style={{ color: 'var(--danger-fg)' }}>
+                  {gpsError}
+                </span>
+              )}
             </div>
 
             <div className="form-row-2">

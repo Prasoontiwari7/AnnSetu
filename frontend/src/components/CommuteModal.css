@@ -1,15 +1,16 @@
 .commute-dialog {
-  width: min(600px, calc(100vw - 32px));
-  border: 1px solid #e2d9ce;
-  border-radius: 22px;
-  padding: 26px;
-  background: #ffffff;
-  color: #151515;
-  box-shadow: 0 28px 70px rgba(21, 21, 21, 0.24);
+  width: min(540px, calc(100vw - 32px));
+  max-width: 540px;
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  padding: 30px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-strong);
 }
 
 .commute-dialog::backdrop {
-  background: rgba(21, 21, 21, 0.6);
+  background: var(--backdrop);
   backdrop-filter: blur(4px);
 }
 
@@ -28,8 +29,8 @@
   margin-bottom: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  background: #f3eee7;
-  color: #e8553a;
+  background: var(--info-bg);
+  color: var(--coral);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.05em;
@@ -51,9 +52,9 @@
 
 .commute-end-box {
   padding: 12px 14px;
-  border: 1px solid #e2d9ce;
+  border: 1px solid var(--border);
   border-radius: 14px;
-  background: #f9f6f1;
+  background: var(--surface-subtle);
   display: grid;
   gap: 8px;
 }
@@ -67,7 +68,7 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #6b625a;
+  color: var(--muted);
 }
 
 .commute-input-row {
@@ -78,11 +79,11 @@
 .commute-input-row input {
   flex: 1;
   padding: 9px 12px;
-  border: 1px solid #d5cbc0;
+  border: 1px solid var(--input-border);
   border-radius: 10px;
   font-size: 13.5px;
-  background: #ffffff;
-  color: #151515;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .gps-btn {
@@ -91,9 +92,9 @@
   gap: 6px;
   padding: 8px 12px;
   border-radius: 10px;
-  border: 1px solid #151515;
-  background: #ffffff;
-  color: #151515;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
@@ -101,7 +102,7 @@
 }
 
 .gps-btn:hover:not(:disabled) {
-  background: #f3eee7;
+  background: var(--surface-subtle);
 }
 
 .gps-btn:disabled {
@@ -119,15 +120,15 @@
   text-align: left;
   padding: 7px 10px;
   border-radius: 8px;
-  border: 1px solid #e2d9ce;
-  background: #ffffff;
-  color: #151515;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12.5px;
   cursor: pointer;
 }
 
 .suggest-item:hover {
-  border-color: #e8553a;
+  border-color: var(--coral);
 }
 
 .mode-row {
@@ -147,24 +148,24 @@
 .mode-pill {
   padding: 6px 14px;
   border-radius: 999px;
-  border: 1px solid #d5cbc0;
-  background: #ffffff;
-  color: #151515;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--ink);
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
 }
 
 .mode-pill[aria-pressed='true'] {
-  background: #151515;
-  border-color: #151515;
-  color: #f3eee7;
+  background: var(--pill-bg);
+  border-color: var(--pill-bg);
+  color: var(--pill-fg);
 }
 
 .route-map-card {
-  border: 1px solid #e2d9ce;
+  border: 1px solid var(--border);
   border-radius: 16px;
-  background: #f9f6f1;
+  background: var(--surface-subtle);
   overflow: hidden;
 }
 
@@ -173,28 +174,57 @@
   align-items: center;
   justify-content: space-between;
   padding: 14px 18px;
-  background: #ffffff;
-  border-top: 1px solid #eee7de;
+  background: var(--surface);
+  border-top: 1px solid var(--border-soft);
 }
 
 .route-stat-main {
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: #151515;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .route-stat-main span {
-  color: #e8553a;
+  color: var(--coral);
 }
 
 .route-stat-sub {
   font-size: 12.5px;
-  color: #6b625a;
+  color: var(--muted);
+}
+
+.route-grid-line {
+  stroke: var(--border);
+}
+
+.route-line {
+  stroke: var(--ink);
+}
+
+.route-start {
+  fill: var(--ink);
+}
+
+.route-start-core {
+  fill: var(--surface-subtle);
+}
+
+.route-end {
+  fill: var(--coral);
+}
+
+.route-end-core {
+  fill: var(--surface);
 }
 
 @media (max-width: 560px) {
+  .commute-dialog {
+    padding: 22px 18px;
+    border-radius: 24px;
+  }
+
   .commute-input-row {
     flex-direction: column;
   }

@@ -87,6 +87,14 @@ async function requestJson(path, options = {}) {
   return data
 }
 
+export async function postJson(path, body) {
+  return requestJson(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export async function listDonations(status = 'OPEN') {
   if (status === 'ALL') {
     const [openRes, claimedRes, deliveredRes] = await Promise.all([

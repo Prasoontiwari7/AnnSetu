@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatFoodType } from '../lib/api.js'
+import { closeModal } from '../lib/dialog.js'
 import {
   calculateCommuteRoute,
   extractCoordsFromText,
@@ -13,8 +14,8 @@ import { GpsPinIcon, RouteIcon } from './Icons.jsx'
 
 const TRAVEL_MODES = [
   { value: 'Car', label: 'Car' },
-  { value: 'Scooter', label: 'Two-wheeler' },
-  { value: 'Pedestrian', label: 'Walk' },
+  { value: 'Motorcycle', label: 'Two-wheeler' },
+  { value: 'Walking', label: 'Walk' },
 ]
 
 function buildSvgPath(polyline) {
@@ -50,7 +51,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   const [destText, setDestText] = useState('')
   const [destPos, setDestPos] = useState(null)
 
-  const [travelMode, setTravelMode] = useState('Scooter')
+  const [travelMode, setTravelMode] = useState('Motorcycle')
   const [route, setRoute] = useState(null)
   const [busy, setBusy] = useState(false)
   const [gpsBusy, setGpsBusy] = useState(false)
@@ -171,15 +172,23 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
 
   const svgData = route ? buildSvgPath(route.polyline) : null
   const label = donation ? donation.title || formatFoodType(donation.food_type) : ''
+  const travelLabel = TRAVEL_MODES.find((m) => m.value === travelMode)?.label || travelMode
+
+  function handleClose() {
+    closeModal(dialogRef, onClose)
+  }
 
   return (
     <dialog
       ref={dialogRef}
       className="commute-dialog"
       aria-labelledby="commute-dialog-title"
-      onClose={onClose}
+      onCancel={(e) => {
+        e.preventDefault()
+        handleClose()
+      }}
       onClick={(e) => {
-        if (e.target === dialogRef.current) dialogRef.current?.close()
+        if (e.target === dialogRef.current) handleClose()
       }}
     >
       <div className="commute-head">
@@ -189,11 +198,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
           </span>
           <h2 id="commute-dialog-title">Pickup route for {label}</h2>
         </div>
-        <button
-          type="button"
-          className="identity-close"
-          onClick={() => dialogRef.current?.close()}
-        >
+        <button type="button" className="identity-close" onClick={handleClose}>
           Close
         </button>
       </div>
@@ -291,22 +296,22 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
           >
             <defs>
               <pattern id="annsetu-grid" width="26" height="26" patternUnits="userSpaceOnUse">
-                <path d="M 26 0 L 0 0 0 26" fill="none" stroke="#E8E0D5" strokeWidth="1" />
+                <path className="route-grid-line" d="M 26 0 L 0 0 0 26" fill="none" strokeWidth="1" />
               </pattern>
             </defs>
             <rect width={svgData.w} height={svgData.h} fill="url(#annsetu-grid)" />
             <path
+              className="route-line"
               d={svgData.d}
               fill="none"
-              stroke="#151515"
               strokeWidth="4"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <circle cx={svgData.start[0]} cy={svgData.start[1]} r="7" fill="#151515" />
-            <circle cx={svgData.start[0]} cy={svgData.start[1]} r="3" fill="#F3EEE7" />
-            <circle cx={svgData.end[0]} cy={svgData.end[1]} r="8" fill="#E8553A" />
-            <circle cx={svgData.end[0]} cy={svgData.end[1]} r="3.2" fill="#FFFFFF" />
+            <circle className="route-start" cx={svgData.start[0]} cy={svgData.start[1]} r="7" />
+            <circle className="route-start-core" cx={svgData.start[0]} cy={svgData.start[1]} r="3" />
+            <circle className="route-end" cx={svgData.end[0]} cy={svgData.end[1]} r="8" />
+            <circle className="route-end-core" cx={svgData.end[0]} cy={svgData.end[1]} r="3.2" />
           </svg>
           <div className="route-stats">
             <div>
@@ -314,7 +319,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
                 {route.durationMin} <span>min</span> · {route.distanceKm} km
               </div>
               <div className="route-stat-sub">
-                Live AWS Location Service route ({travelMode})
+                Live AWS Location Service route ({travelLabel})
               </div>
             </div>
             <span className="status-pill is-open">Ready to commute</span>

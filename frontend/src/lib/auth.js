@@ -62,6 +62,8 @@ function saveSession(authResult) {
     user: {
       sub: claims?.sub || '',
       email: claims?.email || '',
+      name: claims?.name || (claims?.email ? claims.email.split('@')[0] : ''),
+      role: claims?.['custom:role'] || '',
     },
   }
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
@@ -74,8 +76,8 @@ export function clearSession() {
   notifyListeners(null)
 }
 
-export function openSignInModal() {
-  window.dispatchEvent(new CustomEvent('annsetu:open-signin'))
+export function openSignInModal(mode = 'signin') {
+  window.dispatchEvent(new CustomEvent('annsetu:open-signin', { detail: { mode } }))
 }
 
 const listeners = new Set()
@@ -107,12 +109,20 @@ export async function signInWithPassword(email, password) {
   return saveSession(data.AuthenticationResult)
 }
 
-export async function signUpWithEmail(email, password) {
+export async function signUpWithEmail(email, password, username = '', role = '') {
+  const attributes = [{ Name: 'email', Value: email.trim() }]
+  const displayName = username.trim() || email.trim().split('@')[0]
+  if (displayName) {
+    attributes.push({ Name: 'name', Value: displayName.slice(0, 64) })
+  }
+  if (role) {
+    attributes.push({ Name: 'custom:role', Value: role })
+  }
   return cognitoRequest('SignUp', {
     ClientId: CLIENT_ID,
     Username: email.trim(),
     Password: password,
-    UserAttributes: [{ Name: 'email', Value: email.trim() }],
+    UserAttributes: attributes,
   })
 }
 

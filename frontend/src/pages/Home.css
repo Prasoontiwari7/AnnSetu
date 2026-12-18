@@ -12,8 +12,8 @@
 }
 
 .metric-item {
-  background: #ffffff;
-  border: 1px solid #e2d9ce;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 16px;
   padding: 20px 22px;
   display: flex;
@@ -25,17 +25,17 @@
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #151515;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .metric-val span {
-  color: #e8553a;
+  color: var(--coral);
 }
 
 .metric-label {
   font-size: 13px;
-  color: #6b625a;
+  color: var(--muted);
   line-height: 1.4;
 }
 
@@ -49,7 +49,7 @@
 
 .eyebrow {
   margin: 0 0 12px;
-  color: #e8553a;
+  color: var(--coral);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -62,13 +62,13 @@
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.02;
-  color: #151515;
+  color: var(--ink);
 }
 
 .network-copy {
   margin: 0 0 28px;
   max-width: 30rem;
-  color: #6b625a;
+  color: var(--muted);
   font-size: 16px;
   line-height: 1.55;
 }
@@ -80,11 +80,11 @@
 }
 
 .live-card {
-  background: #ffffff;
-  border: 1px solid #e2d9ce;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 22px;
   padding: 28px;
-  box-shadow: 0 14px 36px rgba(21, 21, 21, 0.06);
+  box-shadow: var(--shadow-card);
 }
 
 .live-card-top {
@@ -98,7 +98,7 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #6b625a;
+  color: var(--muted);
   text-transform: uppercase;
 }
 
@@ -107,17 +107,17 @@
   font-size: 22px;
   font-weight: 700;
   letter-spacing: -0.025em;
-  color: #151515;
+  color: var(--ink);
 }
 
 .live-meta {
   font-size: 13px;
-  color: #6b625a;
+  color: var(--muted);
 }
 
 .live-divider {
   height: 1px;
-  background: #eee7de;
+  background: var(--border-soft);
   margin: 18px 0;
 }
 
@@ -125,7 +125,7 @@
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #6b625a;
+  color: var(--muted);
   text-transform: uppercase;
   margin-bottom: 10px;
 }
@@ -139,18 +139,18 @@
 .urgency-seg {
   height: 7px;
   border-radius: 999px;
-  background: #eae2d7;
+  background: var(--seg-empty);
 }
 
 .urgency-seg.is-filled {
-  background: #e8553a;
+  background: var(--coral);
 }
 
 .urgency-caption {
   margin-top: 8px;
   font-size: 12px;
   font-weight: 600;
-  color: #151515;
+  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -164,13 +164,13 @@
 .live-status-title {
   font-size: 13.5px;
   font-weight: 700;
-  color: #151515;
+  color: var(--ink);
 }
 
 .live-status-sub {
   margin-top: 3px;
   font-size: 12px;
-  color: #6b625a;
+  color: var(--muted);
 }
 
 .status-chip {
@@ -178,8 +178,8 @@
   align-items: center;
   padding: 5px 12px;
   border-radius: 999px;
-  background: #f3eee7;
-  color: #6b625a;
+  background: var(--info-bg);
+  color: var(--muted);
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
@@ -187,6 +187,7 @@
 
 .roles-section {
   padding-top: 8px;
+  scroll-margin-top: 104px;
 }
 
 .roles-header {
@@ -202,12 +203,12 @@
   font-size: 28px;
   font-weight: 700;
   letter-spacing: -0.03em;
-  color: #151515;
+  color: var(--ink);
 }
 
 .roles-sub {
   font-size: 14px;
-  color: #6b625a;
+  color: var(--muted);
 }
 
 .roles-grid {
@@ -223,27 +224,27 @@
   min-height: 224px;
   padding: 28px;
   border-radius: 20px;
-  background: #ffffff;
-  border: 1px solid #e2d9ce;
-  color: #151515;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
   transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
 }
 
 .role-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 14px 32px rgba(21, 21, 21, 0.06);
-  border-color: #cfc3b5;
+  box-shadow: var(--shadow-card);
+  border-color: var(--input-border);
 }
 
 .role-card.is-dark {
-  background: #151515;
-  border-color: #151515;
-  color: #f3eee7;
+  background: var(--dark-panel-bg);
+  border-color: var(--dark-panel-bg);
+  color: var(--dark-panel-fg);
 }
 
 .role-card.is-dark:hover {
-  border-color: #2c2c2c;
-  box-shadow: 0 16px 36px rgba(21, 21, 21, 0.22);
+  border-color: var(--dark-panel-muted);
+  box-shadow: var(--shadow-card);
 }
 
 .role-top {
@@ -257,21 +258,21 @@
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: #f3eee7;
-  color: #151515;
+  background: var(--surface-subtle);
+  color: var(--ink);
   display: grid;
   place-items: center;
 }
 
 .role-icon-badge.is-dark {
   background: rgba(243, 238, 231, 0.12);
-  color: #f3eee7;
+  color: var(--dark-panel-fg);
 }
 
 .role-num {
   font-size: 12px;
   font-weight: 700;
-  color: #e8553a;
+  color: var(--coral);
   font-variant-numeric: tabular-nums;
 }
 
@@ -286,11 +287,11 @@
   margin: 0 0 22px;
   font-size: 13.5px;
   line-height: 1.55;
-  color: #6b625a;
+  color: var(--muted);
 }
 
 .role-card.is-dark p {
-  color: #c8bfb5;
+  color: var(--dark-panel-muted);
 }
 
 .role-link {
@@ -312,7 +313,7 @@
 }
 
 .role-link:hover {
-  color: #e8553a;
+  color: var(--coral);
 }
 
 @media (max-width: 960px) {

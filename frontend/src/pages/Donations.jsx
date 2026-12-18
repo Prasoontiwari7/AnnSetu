@@ -273,12 +273,25 @@ export default function Donations() {
 
         {!session ? (
           <div className="card-surface empty-state">
-            <p style={{ margin: '0 0 14px', color: '#151515', fontWeight: 600 }}>
+            <p style={{ margin: '0 0 14px', color: 'var(--ink)', fontWeight: 600 }}>
               Sign in with Amazon Cognito to view, route, and claim live donations.
             </p>
-            <button type="button" className="pill-btn" onClick={openSignInModal}>
-              Sign in / Create account
-            </button>
+            <div className="auth-button-row">
+              <button
+                type="button"
+                className="pill-btn-outline"
+                onClick={() => openSignInModal('signin')}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => openSignInModal('signup')}
+              >
+                Create account
+              </button>
+            </div>
           </div>
         ) : (
           <>
