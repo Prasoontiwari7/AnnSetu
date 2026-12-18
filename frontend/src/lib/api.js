@@ -159,10 +159,10 @@ export async function uploadDonationPhoto(file) {
   return imageKey
 }
 
-export async function askChefBot(question) {
+export async function askChefBot(question, context = {}) {
   return requestJson('/chefbot', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ question }),
+    body: JSON.stringify({ question, ...context }),
   })
 }

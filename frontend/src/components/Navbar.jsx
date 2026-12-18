@@ -231,6 +231,15 @@ export default function Navbar() {
             >
               Volunteers
             </Link>
+            {session && (
+              <Link
+                to="/dashboard"
+                aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
+                onClick={() => setMenuOpen(false)}
+              >
+                Dashboard
+              </Link>
+            )}
             <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
               How it works
             </a>

@@ -142,7 +142,7 @@ export default function Donations() {
   function renderStatusBadge(status) {
     if (status === 'OPEN') return <span className="status-pill is-open">Open</span>
     if (status === 'CLAIMED') return <span className="status-pill is-claimed">Claimed</span>
-    if (status === 'CANCELLED') return <span className="status-pill is-open">Cancelled</span>
+    if (status === 'CANCELLED') return <span className="status-pill is-cancelled">Cancelled</span>
     return <span className="status-pill is-delivered">Delivered</span>
   }
 

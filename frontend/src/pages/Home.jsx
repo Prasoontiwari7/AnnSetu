@@ -4,10 +4,17 @@ import Footer from '../components/Footer.jsx'
 import Hero from '../components/Hero.jsx'
 import { DonateIcon, NgoIcon, VolunteerIcon } from '../components/Icons.jsx'
 import Navbar from '../components/Navbar.jsx'
-import { SegmentedUrgency } from '../components/UrgencyBar.jsx'
-import { formatFoodType, formatSafeUntil, listDonations } from '../lib/api.js'
+import Reveal from '../components/Reveal.jsx'
+import { CompactUrgency, SegmentedUrgency } from '../components/UrgencyBar.jsx'
+import {
+  estimateUrgency,
+  formatFoodType,
+  formatSafeUntil,
+  listDonations,
+} from '../lib/api.js'
 import { getStoredSession, subscribeAuth } from '../lib/auth.js'
 import './Home.css'
+import './Pages.css'
 
 const FALLBACK_EXAMPLE = {
   title: 'Hot cooked food',
@@ -21,6 +28,76 @@ const FALLBACK_EXAMPLE = {
   volunteer_email: 'Volunteer en route · ETA 25 min',
   isExample: true,
 }
+
+const SURPLUS_DEMO = [
+  {
+    category: 'Hot cooked meal',
+    title: 'Dal makhani & jeera rice — Diwali office party surplus',
+    quantity: '60 portions',
+    location: 'Andheri West, Mumbai',
+    food_type: 'hot_cooked',
+    hours: 2,
+    temp: 28,
+    pill: 'is-open',
+    statusLabel: 'Open',
+    note: 'Posted 12 min ago by Shivaji Caterers',
+  },
+  {
+    category: 'Sweets & dairy',
+    title: 'Gulab jamun, rabri & paneer trays — wedding catering leftover',
+    quantity: '35 portions',
+    location: 'Connaught Place, Delhi',
+    food_type: 'sweets_dairy',
+    hours: 3,
+    temp: 24,
+    pill: 'is-claimed',
+    statusLabel: 'In progress',
+    note: 'Claimed by Sahaara Trust · volunteer en route',
+  },
+  {
+    category: 'Packaged groceries',
+    title: 'Sealed atta, rice & canned goods box — festive stock clear-out',
+    quantity: '22 kg packaged',
+    location: 'Koramangala, Bengaluru',
+    food_type: 'packaged_groceries',
+    hours: 24,
+    temp: 26,
+    pill: 'is-open',
+    statusLabel: 'Open',
+    note: 'Posted 34 min ago by Meera’s Home Kitchen',
+  },
+]
+
+const RECENT_RESCUES = [
+  {
+    text: 'Sahaara Trust claimed 60 portions of dal makhani & rice',
+    place: 'Andheri West, Mumbai',
+    time: '6 min ago',
+    pill: 'is-claimed',
+    status: 'Claimed',
+  },
+  {
+    text: 'Volunteer delivered 35 dessert trays to a night shelter',
+    place: 'Connaught Place, Delhi',
+    time: '22 min ago',
+    pill: 'is-delivered',
+    status: 'Delivered',
+  },
+  {
+    text: 'Anna’s Kitchen posted 22 kg of packaged groceries',
+    place: 'Koramangala, Bengaluru',
+    time: '41 min ago',
+    pill: 'is-open',
+    status: 'Open',
+  },
+  {
+    text: 'Late Night Canteen cancelled 12 plates — pickup fell through',
+    place: 'Bandra, Mumbai',
+    time: '1 h ago',
+    pill: 'is-cancelled',
+    status: 'Cancelled',
+  },
+]
 
 export default function Home() {
   const [session, setSession] = useState(getStoredSession)
@@ -81,29 +158,29 @@ export default function Home() {
         <Hero />
 
         <section className="home-band" aria-labelledby="network-heading">
-          <div className="metrics-strip">
-            <div className="metric-item">
+          <Reveal className="metrics-strip">
+            <Reveal as="div" className="metric-item" delay={0}>
               <div className="metric-val">
                 &lt; 60<span>s</span>
               </div>
               <div className="metric-label">To post surplus meals with automatic expiry math</div>
-            </div>
-            <div className="metric-item">
+            </Reveal>
+            <Reveal as="div" className="metric-item" delay={90}>
               <div className="metric-val">
                 4h–72<span>h</span>
               </div>
               <div className="metric-label">Dynamic shelf-life windows scored by ambient temp</div>
-            </div>
-            <div className="metric-item">
+            </Reveal>
+            <Reveal as="div" className="metric-item" delay={180}>
               <div className="metric-val">
                 100<span>%</span>
               </div>
               <div className="metric-label">Protected pickup details until a verified claim</div>
-            </div>
-          </div>
+            </Reveal>
+          </Reveal>
 
           <div className="network-grid">
-            <div>
+            <Reveal>
               <p className="eyebrow">Food rescue network</p>
               <h2 id="network-heading" className="network-title">
                 Surplus food, reaching people who need it.
@@ -120,41 +197,116 @@ export default function Home() {
                   Find donations
                 </Link>
               </div>
-            </div>
+            </Reveal>
 
-            <div className="live-card">
-              <div className="live-card-top">
-                <div className="live-label">
-                  {featured.isExample ? 'Live example' : 'Live from AnnSetu'}
+            <Reveal delay={120}>
+              <div className="live-card">
+                <div className="live-card-top">
+                  <div className="live-label">
+                    <span className="live-dot" aria-hidden="true" />
+                    {featured.isExample ? 'Live example' : 'Live from AnnSetu'}
+                  </div>
+                  <span className="status-chip">{statusBadge}</span>
                 </div>
-                <span className="status-chip">{statusBadge}</span>
-              </div>
-              <h3 className="live-title">{cardTitle}</h3>
-              <div className="live-meta">{cardMeta}</div>
+                <h3 className="live-title">{cardTitle}</h3>
+                <div className="live-meta">{cardMeta}</div>
 
-              <div className="live-divider" />
+                <div className="live-divider" />
 
-              <div className="urgency-label">Urgency</div>
-              <SegmentedUrgency score={featured.urgency_score} />
-              <div className="urgency-caption">
-                {featured.urgency_score} / 100 ·{' '}
-                {featured.urgency_score >= 70 ? 'claim window closing' : 'safe window active'}
-              </div>
+                <div className="urgency-label">Urgency</div>
+                <SegmentedUrgency score={featured.urgency_score} />
+                <div className="urgency-caption">
+                  {featured.urgency_score} / 100 ·{' '}
+                  {featured.urgency_score >= 70 ? 'claim window closing' : 'safe window active'}
+                </div>
 
-              <div className="live-divider" />
+                <div className="live-divider" />
 
-              <div className="live-status-row">
-                <div>
-                  <div className="live-status-title">{statusText}</div>
-                  <div className="live-status-sub">
-                    {featured.volunteer_email || 'Volunteer en route · real-time tracking'}
+                <div className="live-status-row">
+                  <div>
+                    <div className="live-status-title">{statusText}</div>
+                    <div className="live-status-sub">
+                      {featured.volunteer_email || 'Volunteer en route · real-time tracking'}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </Reveal>
           </div>
 
-          <section id="how-it-works" className="roles-section" aria-labelledby="roles-heading">
+          <Reveal as="section" className="surplus-section" aria-labelledby="surplus-heading">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow">
+                  <span className="live-dot" aria-hidden="true" />
+                  Live network · festive surplus feed
+                </p>
+                <h2 id="surplus-heading" className="section-title">
+                  Festive surplus near you
+                </h2>
+              </div>
+              <p className="section-sub">
+                Sample feed — real posts appear here the moment a donor publishes surplus.
+              </p>
+            </div>
+            <div className="surplus-grid">
+              {SURPLUS_DEMO.map((item, index) => {
+                const urgency = estimateUrgency(item.food_type, item.hours, item.temp)
+                return (
+                  <Reveal as="article" className="surplus-card" key={item.title} delay={index * 90}>
+                    <div className="surplus-card-top">
+                      <span className="surplus-category">{item.category}</span>
+                      <span className={`status-pill ${item.pill}`}>{item.statusLabel}</span>
+                    </div>
+                    <h3 className="surplus-title">{item.title}</h3>
+                    <div className="surplus-meta">
+                      {[item.quantity, item.location, `${item.hours}h · ${item.temp}°C`].join(' · ')}
+                    </div>
+                    <div className="surplus-urgency">
+                      <CompactUrgency score={urgency} />
+                      <span className="surplus-urgency-note">
+                        {urgency >= 70 ? 'Claim window closing' : 'Safe window active'}
+                      </span>
+                    </div>
+                    <div className="surplus-note">{item.note}</div>
+                  </Reveal>
+                )
+              })}
+            </div>
+          </Reveal>
+
+          <Reveal as="section" className="rescues-section" aria-labelledby="rescues-heading">
+            <div className="section-head">
+              <div>
+                <p className="eyebrow">
+                  <span className="live-dot" aria-hidden="true" />
+                  Recent rescues
+                </p>
+                <h2 id="rescues-heading" className="section-title">
+                  Kitchen-to-table activity feed
+                </h2>
+              </div>
+              <p className="section-sub">
+                Every claim, pickup and delivery, tracked live across the network.
+              </p>
+            </div>
+            <div className="card-surface rescues-feed">
+              {RECENT_RESCUES.map((row) => (
+                <div className="rescue-item" key={row.text}>
+                  <span className={`rescue-dot ${row.pill}`} aria-hidden="true" />
+                  <div className="rescue-body">
+                    <div className="rescue-text">{row.text}</div>
+                    <div className="rescue-meta">
+                      {row.place} · {row.time}
+                    </div>
+                  </div>
+                  <span className={`status-pill ${row.pill}`}>{row.status}</span>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+
+          <Reveal as="section" id="how-it-works" className="roles-section" aria-labelledby="roles-heading">
             <div className="roles-header">
               <h2 id="roles-heading" className="roles-heading">
                 Choose how you take part
@@ -217,7 +369,7 @@ export default function Home() {
                 </Link>
               </article>
             </div>
-          </section>
+          </Reveal>
         </section>
       </main>
       <Footer />

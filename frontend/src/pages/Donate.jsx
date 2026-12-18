@@ -9,6 +9,7 @@ import {
   askChefBot,
   createDonation,
   estimateUrgency,
+  formatFoodType,
   formatSafeUntil,
   uploadDonationPhoto,
 } from '../lib/api.js'
@@ -25,6 +26,11 @@ const CHEFBOT_PRESETS = [
   'Packing hot dal & rice safely',
   'Transporting festive sweets',
   'Preventing buffet food waste',
+]
+
+const BOT_TONES = [
+  { value: 'quick', label: 'Quick tip' },
+  { value: 'detailed', label: 'Detailed checklist' },
 ]
 
 export default function Donate() {
@@ -51,6 +57,11 @@ export default function Donate() {
   const [botLoading, setBotLoading] = useState(false)
   const [botTips, setBotTips] = useState(null)
   const [botError, setBotError] = useState('')
+
+  const [botFoodType, setBotFoodType] = useState('hot_cooked')
+  const [botPortions, setBotPortions] = useState('40')
+  const [botTemp, setBotTemp] = useState('26')
+  const [botTone, setBotTone] = useState('quick')
 
   useEffect(() => subscribeAuth(setSession), [])
 
@@ -147,8 +158,18 @@ export default function Donate() {
     setBotLoading(true)
     setBotError('')
     try {
+      const context = {
+        food_type: botFoodType,
+        tone: botTone,
+      }
+      const portions = Number(botPortions)
+      if (portions > 0) context.portions = portions
+      const temp = Number(botTemp)
+      if (!Number.isNaN(temp)) context.ambient_temp_c = temp
+
       const tips = await askChefBot(
-        promptText || `Safety and zero waste tip for ${foodType.replace('_', ' ')}`
+        promptText || `Safety and zero waste tip for ${formatFoodType(botFoodType).toLowerCase()}`,
+        context
       )
       setBotTips(tips)
     } catch (err) {
@@ -430,6 +451,61 @@ export default function Donate() {
             </div>
 
             <div className="chefbot-body">
+              <div className="chefbot-context" role="group" aria-label="ChefBot answer context">
+                <label className="ctx-field">
+                  <span>Food category</span>
+                  <select
+                    value={botFoodType}
+                    onChange={(e) => setBotFoodType(e.target.value)}
+                  >
+                    {FOOD_TYPE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="ctx-field">
+                  <span>Portions</span>
+                  <input
+                    type="number"
+                    min="1"
+                    max="5000"
+                    step="1"
+                    value={botPortions}
+                    onChange={(e) => setBotPortions(e.target.value)}
+                  />
+                </label>
+                <label className="ctx-field">
+                  <span>Ambient temp (°C)</span>
+                  <input
+                    type="number"
+                    min="-10"
+                    max="60"
+                    step="1"
+                    value={botTemp}
+                    onChange={(e) => setBotTemp(e.target.value)}
+                  />
+                </label>
+                <div className="ctx-field">
+                  <span className="field-label" id="bot-tone-label">
+                    Tone
+                  </span>
+                  <div className="tone-toggle" role="group" aria-labelledby="bot-tone-label">
+                    {BOT_TONES.map((tone) => (
+                      <button
+                        key={tone.value}
+                        type="button"
+                        aria-pressed={botTone === tone.value}
+                        onClick={() => setBotTone(tone.value)}
+                      >
+                        {tone.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
               <div className="chip-row">
                 {CHEFBOT_PRESETS.map((preset) => (
                   <button
@@ -477,6 +553,16 @@ export default function Donate() {
                     <strong>Food safety tip</strong>
                     {botTips.safety_tip}
                   </div>
+                  {Array.isArray(botTips.checklist) && botTips.checklist.length > 0 && (
+                    <div className="chefbot-tip">
+                      <strong>Step-by-step checklist</strong>
+                      <ol className="chefbot-checklist">
+                        {botTips.checklist.map((step, index) => (
+                          <li key={index}>{step}</li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   <div className="chefbot-tip">
                     <strong>Zero waste idea</strong>
                     {botTips.zero_waste_idea}

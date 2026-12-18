@@ -360,6 +360,91 @@
   border-color: var(--ink);
 }
 
+.chefbot-context {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  background: var(--surface-subtle);
+}
+
+.ctx-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ctx-field > span {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.ctx-field select,
+.ctx-field input {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.ctx-field select:focus,
+.ctx-field input:focus {
+  outline: 2px solid var(--coral);
+  outline-offset: 1px;
+  border-color: var(--coral);
+}
+
+.tone-toggle {
+  display: flex;
+  border: 1px solid var(--input-border);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.tone-toggle button {
+  flex: 1;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.tone-toggle button + button {
+  border-left: 1px solid var(--input-border);
+}
+
+.tone-toggle button[aria-pressed='true'] {
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+}
+
+.chefbot-checklist {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.chefbot-checklist li {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
 .chefbot-tips {
   margin-top: 16px;
   display: grid;
@@ -551,6 +636,12 @@
   color: var(--pill-fg);
 }
 
+.status-pill.is-cancelled {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
 .action-btn {
   padding: 8px 18px;
   border-radius: 999px;
@@ -560,11 +651,12 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 }
 
 .action-btn:hover:not(:disabled) {
   background: var(--pill-bg-hover);
+  transform: translateY(-1px);
 }
 
 .action-btn.is-coral {
