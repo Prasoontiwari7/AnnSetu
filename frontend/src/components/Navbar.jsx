@@ -222,7 +222,7 @@ export default function Navbar() {
               NGOs
             </Link>
             <Link
-              to="/donations?status=OPEN"
+              to="/donations?status=CLAIMED"
               aria-current={
                 location.pathname === '/donations' && location.search === '?status=CLAIMED'
                   ? 'page'

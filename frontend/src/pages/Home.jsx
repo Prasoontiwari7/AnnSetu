@@ -68,37 +68,6 @@ const SURPLUS_DEMO = [
   },
 ]
 
-const RECENT_RESCUES = [
-  {
-    text: 'Sahaara Trust claimed 60 portions of dal makhani & rice',
-    place: 'Andheri West, Mumbai',
-    time: '6 min ago',
-    pill: 'is-claimed',
-    status: 'Claimed',
-  },
-  {
-    text: 'Volunteer delivered 35 dessert trays to a night shelter',
-    place: 'Connaught Place, Delhi',
-    time: '22 min ago',
-    pill: 'is-delivered',
-    status: 'Delivered',
-  },
-  {
-    text: 'Anna’s Kitchen posted 22 kg of packaged groceries',
-    place: 'Koramangala, Bengaluru',
-    time: '41 min ago',
-    pill: 'is-open',
-    status: 'Open',
-  },
-  {
-    text: 'Late Night Canteen cancelled 12 plates — pickup fell through',
-    place: 'Bandra, Mumbai',
-    time: '1 h ago',
-    pill: 'is-cancelled',
-    status: 'Cancelled',
-  },
-]
-
 export default function Home() {
   const [session, setSession] = useState(getStoredSession)
   const [featured, setFeatured] = useState(FALLBACK_EXAMPLE)
@@ -239,14 +208,14 @@ export default function Home() {
               <div>
                 <p className="eyebrow">
                   <span className="live-dot" aria-hidden="true" />
-                  Live network · festive surplus feed
+                  Example listings
                 </p>
                 <h2 id="surplus-heading" className="section-title">
-                  Festive surplus near you
+                  What a listing looks like
                 </h2>
               </div>
               <p className="section-sub">
-                Sample feed — real posts appear here the moment a donor publishes surplus.
+                Illustrative examples only. Live donations appear on the Donations page.
               </p>
             </div>
             <div className="surplus-grid">
@@ -272,37 +241,6 @@ export default function Home() {
                   </Reveal>
                 )
               })}
-            </div>
-          </Reveal>
-
-          <Reveal as="section" className="rescues-section" aria-labelledby="rescues-heading">
-            <div className="section-head">
-              <div>
-                <p className="eyebrow">
-                  <span className="live-dot" aria-hidden="true" />
-                  Recent rescues
-                </p>
-                <h2 id="rescues-heading" className="section-title">
-                  Kitchen-to-table activity feed
-                </h2>
-              </div>
-              <p className="section-sub">
-                Every claim, pickup and delivery, tracked live across the network.
-              </p>
-            </div>
-            <div className="card-surface rescues-feed">
-              {RECENT_RESCUES.map((row) => (
-                <div className="rescue-item" key={row.text}>
-                  <span className={`rescue-dot ${row.pill}`} aria-hidden="true" />
-                  <div className="rescue-body">
-                    <div className="rescue-text">{row.text}</div>
-                    <div className="rescue-meta">
-                      {row.place} · {row.time}
-                    </div>
-                  </div>
-                  <span className={`status-pill ${row.pill}`}>{row.status}</span>
-                </div>
-              ))}
             </div>
           </Reveal>
 

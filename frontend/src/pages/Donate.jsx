@@ -174,7 +174,7 @@ export default function Donate() {
       setBotTips(tips)
     } catch (err) {
       if (err.status === 401) openSignInModal()
-      setBotError(err.message || 'Could not reach ChefBot.')
+      setBotError('ChefBot is unavailable right now. Please try again in a moment.')
     } finally {
       setBotLoading(false)
     }

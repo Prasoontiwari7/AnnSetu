@@ -144,7 +144,9 @@ export default function Donations() {
     if (status === 'OPEN') return <span className="status-pill is-open">Open</span>
     if (status === 'CLAIMED') return <span className="status-pill is-claimed">Claimed</span>
     if (status === 'CANCELLED') return <span className="status-pill is-cancelled">Cancelled</span>
-    return <span className="status-pill is-delivered">Delivered</span>
+    if (status === 'EXPIRED') return <span className="status-pill is-cancelled">Expired</span>
+    if (status === 'DELIVERED') return <span className="status-pill is-delivered">Delivered</span>
+    return <span className="status-pill is-cancelled">{status}</span>
   }
 
   const currentUserId = session?.user?.sub
