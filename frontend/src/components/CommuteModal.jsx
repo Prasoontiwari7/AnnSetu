@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import L from 'leaflet'
+import 'leaflet/dist/leaflet.css'
 import { formatFoodType, listDonations, updateDonationLocation } from '../lib/api.js'
 import { getStoredSession, subscribeAuth } from '../lib/auth.js'
 import { closeModal } from '../lib/dialog.js'
@@ -24,31 +26,6 @@ function isSamePosition(a, b) {
   return Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6
 }
 
-function buildSvgPath(polyline) {
-  if (!polyline || polyline.length < 2) return null
-  const lngs = polyline.map((p) => p[0])
-  const lats = polyline.map((p) => p[1])
-  const minLng = Math.min(...lngs)
-  const maxLng = Math.max(...lngs)
-  const minLat = Math.min(...lats)
-  const maxLat = Math.max(...lats)
-  const spanLng = Math.max(0.002, maxLng - minLng)
-  const spanLat = Math.max(0.002, maxLat - minLat)
-
-  const pad = 36
-  const w = 520
-  const h = 190
-  const toPoint = ([lng, lat]) => {
-    const x = pad + ((lng - minLng) / spanLng) * (w - pad * 2)
-    const y = h - pad - ((lat - minLat) / spanLat) * (h - pad * 2)
-    return [Number(x.toFixed(1)), Number(y.toFixed(1))]
-  }
-
-  const pts = polyline.map(toPoint)
-  const d = pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x},${y}`).join(' ')
-  return { d, start: pts[0], end: pts[pts.length - 1], w, h }
-}
-
 export default function CommuteModal({ dialogRef, donation, onClose }) {
   const [originText, setOriginText] = useState('')
   const [originPos, setOriginPos] = useState(null)
@@ -69,6 +46,10 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   const [liveError, setLiveError] = useState('')
 
   const [session, setSession] = useState(getStoredSession)
+
+  const mapContainerRef = useRef(null)
+  const mapRef = useRef(null)
+  const layerGroupRef = useRef(null)
 
   useEffect(() => subscribeAuth(setSession), [])
 
@@ -148,7 +129,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         if (fresh.liveUpdatedAt) {
           const updatedDate = new Date(fresh.liveUpdatedAt)
           const diffSec = Math.round((Date.now() - updatedDate.getTime()) / 1000)
-          setLiveUpdatedAt(diffSec > 0 ? diffSec : null)
+          setLiveUpdatedAt(diffSec >= 0 ? diffSec : null)
         }
       } catch (_) {
         // ignore
@@ -162,6 +143,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   // Share live location when toggle is on: watchPosition throttled to ~12s
   useEffect(() => {
     if (!sharingLive || !donation || !isClaimant) return
+    setLiveError('')
     let lastSend = 0
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
@@ -169,14 +151,11 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         if (now - lastSend < 12000) return
         lastSend = now
         const { latitude, longitude } = pos.coords
+        setLiveMarkerPos([longitude, latitude])
         updateDonationLocation(donation.donationId, { lat: latitude, lng: longitude })
           .then(() => {
-            const updatedDate = new Date()
+            setLiveError('')
             setLiveUpdatedAt(0)
-            setTimeout(() => {
-              const diffSec = Math.round((Date.now() - updatedDate.getTime()) / 1000)
-              setLiveUpdatedAt(diffSec > 0 ? diffSec : null)
-            }, 1000)
           })
           .catch(() => {
             setLiveError('Could not share live location.')
@@ -186,7 +165,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         setLiveError('Geolocation unavailable: ' + (err.message || err))
         setSharingLive(false)
       },
-      { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 10000 }
     )
     return () => {
       if (watchId) navigator.geolocation.clearWatch(watchId)
@@ -209,6 +188,100 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
     document.head.appendChild(style)
     return () => {
       if (style.parentNode) style.parentNode.removeChild(style)
+    }
+  }, [])
+
+  const samePlace = isSamePosition(originPos, destPos)
+  const zeroDistance = Boolean(route) && Number(route.distanceKm) === 0
+  const showMap = !samePlace && !zeroDistance && Boolean(route?.polyline?.length >= 2)
+
+  // Initialize / update Leaflet map whenever route or live marker changes
+  useEffect(() => {
+    if (!showMap || !mapContainerRef.current) return
+
+    if (!mapRef.current) {
+      mapRef.current = L.map(mapContainerRef.current, {
+        zoomControl: true,
+        attributionControl: true,
+      })
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+        attribution: '© OpenStreetMap © CARTO',
+        subdomains: 'abcd',
+        maxZoom: 19,
+      }).addTo(mapRef.current)
+      layerGroupRef.current = L.layerGroup().addTo(mapRef.current)
+    }
+
+    const map = mapRef.current
+    const group = layerGroupRef.current
+    group.clearLayers()
+
+    // Convert [lng, lat] from AWS Location Service to [lat, lng] for Leaflet
+    const latLngs = route.polyline.map(([lng, lat]) => [lat, lng])
+
+    const polylineLayer = L.polyline(latLngs, {
+      color: '#e86a33',
+      weight: 5,
+      opacity: 0.95,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(group)
+
+    const startLatLng = latLngs[0]
+    const endLatLng = latLngs[latLngs.length - 1]
+
+    L.circleMarker(startLatLng, {
+      radius: 8,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#f5f5f5',
+      fillOpacity: 1,
+    })
+      .bindTooltip('You', { permanent: true, direction: 'top', offset: [0, -8] })
+      .addTo(group)
+
+    L.circleMarker(endLatLng, {
+      radius: 9,
+      color: '#ffffff',
+      weight: 2,
+      fillColor: '#e86a33',
+      fillOpacity: 1,
+    })
+      .bindTooltip('Pickup', { permanent: true, direction: 'top', offset: [0, -10] })
+      .addTo(group)
+
+    if (liveMarkerPos && liveMarkerPos.length === 2) {
+      L.circleMarker([liveMarkerPos[1], liveMarkerPos[0]], {
+        radius: 9,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: sharingLive ? '#2e7d32' : '#e86c00',
+        fillOpacity: 1,
+      })
+        .bindTooltip('Volunteer (Live)', { direction: 'top', offset: [0, -8] })
+        .addTo(group)
+    }
+
+    map.fitBounds(polylineLayer.getBounds(), { padding: [32, 32] })
+    setTimeout(() => map.invalidateSize(), 100)
+  }, [showMap, route, liveMarkerPos, sharingLive])
+
+  // Clean up Leaflet map instance when hidden or unmounted
+  useEffect(() => {
+    if (!showMap && mapRef.current) {
+      mapRef.current.remove()
+      mapRef.current = null
+      layerGroupRef.current = null
+    }
+  }, [showMap])
+
+  useEffect(() => {
+    return () => {
+      if (mapRef.current) {
+        mapRef.current.remove()
+        mapRef.current = null
+        layerGroupRef.current = null
+      }
     }
   }, [])
 
@@ -275,9 +348,6 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
     }
   }
 
-  const svgData = route ? buildSvgPath(route.polyline) : null
-  const samePlace = isSamePosition(originPos, destPos)
-  const zeroDistance = Boolean(route) && Number(route.distanceKm) === 0
   const label = donation ? donation.title || formatFoodType(donation.food_type) : ''
   const travelLabel = TRAVEL_MODES.find((m) => m.value === travelMode)?.label || travelMode
 
@@ -399,62 +469,13 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         </div>
       ) : null}
 
-      {!samePlace && !zeroDistance && route && svgData && (
+      {showMap && (
         <div className="route-map-card">
-          <svg
-            viewBox={`0 0 ${svgData.w} ${svgData.h}`}
-            width="100%"
-            height="190"
-            role="img"
+          <div
+            ref={mapContainerRef}
+            style={{ width: '100%', height: '240px', borderRadius: '10px', zIndex: 1 }}
             aria-label={`Route map showing ${route.distanceKm} km commute`}
-          >
-            <defs>
-              <pattern id="annsetu-grid" width="26" height="26" patternUnits="userSpaceOnUse">
-                <path className="route-grid-line" d="M 26 0 L 0 0 0 26" fill="none" strokeWidth="1" />
-              </pattern>
-            </defs>
-            <rect width={svgData.w} height={svgData.h} fill="url(#annsetu-grid)" />
-            <path
-              className="route-line"
-              d={svgData.d}
-              fill="none"
-              strokeWidth="5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <circle className="route-start" cx={svgData.start[0]} cy={svgData.start[1]} r="8" />
-            <circle className="route-start-core" cx={svgData.start[0]} cy={svgData.start[1]} r="3.5" />
-            <text
-              className="route-pin-label"
-              x={svgData.start[0]}
-              y={svgData.start[1] - 14}
-              textAnchor="middle"
-            >
-              You
-            </text>
-            <circle className="route-end" cx={svgData.end[0]} cy={svgData.end[1]} r="9" />
-            <circle className="route-end-core" cx={svgData.end[0]} cy={svgData.end[1]} r="4" />
-            <text
-              className="route-pin-label"
-              x={svgData.end[0]}
-              y={svgData.end[1] - 16}
-              textAnchor="middle"
-            >
-              Pickup
-            </text>
-            {liveMarkerPos && (
-              <circle
-                className="route-live-marker"
-                cx={liveMarkerPos[0]}
-                cy={liveMarkerPos[1]}
-                r="8"
-                fill={sharingLive ? '#2e7d32' : '#e86c00'}
-                stroke="#fff"
-                strokeWidth="1.5"
-                style={{ animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none' }}
-              />
-            )}
-          </svg>
+          />
           <div className="route-stats">
             <div>
               <div className="route-stat-main">
