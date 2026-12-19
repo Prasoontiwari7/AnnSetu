@@ -1,10 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import DonationsFeed from '../components/DonationsFeed.jsx'
 import Footer from '../components/Footer.jsx'
 import Navbar from '../components/Navbar.jsx'
 import { getStoredSession, openSignInModal, subscribeAuth } from '../lib/auth.js'
-import { useEffect } from 'react'
 import './Dashboard.css'
 import './Pages.css'
 
@@ -38,57 +37,61 @@ export default function Dashboard() {
   const isNgoOrVolunteer = role === 'ngo' || role === 'volunteer'
 
   return (
-    <>
+    <div className="hero-page">
       <Navbar />
-      <main className="page-main">
-        <div className="container">
-          <div className="page-header">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-              <div>
-                <h1>{meta.title}</h1>
-                <p className="page-sub">{meta.sub}</p>
-              </div>
-              {session && isDonorRole && (
-                <Link to="/donate" className="btn-primary">
-                  + Post donation
-                </Link>
-              )}
-            </div>
+      <main className="page-shell">
+        <div className="toolbar-row" style={{ marginBottom: 8 }}>
+          <div>
+            <h1 className="page-title">{meta.title}</h1>
+            <p className="page-sub">{meta.sub}</p>
           </div>
+          {session && isDonorRole && (
+            <div className="toolbar-actions">
+              <Link to="/donate" className="pill-btn">
+                + Post donation
+              </Link>
+            </div>
+          )}
+        </div>
 
-          {!session ? (
-            <div className="empty-state">
-              <h3>Sign in to open your dashboard</h3>
-              <p>
-                Your dashboard shows role-specific donations, assigned pickups, and delivery
-                history.
-              </p>
-              <button type="button" className="btn-primary" onClick={() => openSignInModal()}>
+        {!session ? (
+          <div className="card-surface empty-state">
+            <h3>Sign in to open your dashboard</h3>
+            <p>
+              Your dashboard shows role-specific donations, assigned pickups, and delivery
+              history.
+            </p>
+            <div className="empty-state-actions">
+              <button type="button" className="pill-btn" onClick={() => openSignInModal()}>
                 Sign in
               </button>
             </div>
-          ) : isNgoOrVolunteer ? (
-            <div style={{ display: 'grid', gap: 36 }}>
-              <section>
-                <h2 style={{ marginBottom: 12 }}>Assigned pickups</h2>
-                <DonationsFeed embedded scope="assigned" hidePostButton />
-              </section>
-              <section>
-                <h2 style={{ marginBottom: 12 }}>
-                  {role === 'ngo' ? 'NGO donations feed' : 'Volunteer pickups feed'}
-                </h2>
-                <DonationsFeed embedded defaultStatus="OPEN" hidePostButton />
-              </section>
-            </div>
-          ) : (
+          </div>
+        ) : isNgoOrVolunteer ? (
+          <div style={{ display: 'grid', gap: 36 }}>
             <section>
-              <h2 style={{ marginBottom: 12 }}>Your posted donations</h2>
-              <DonationsFeed embedded scope="donor" defaultStatus="ALL" />
+              <h2 className="dash-section-title" style={{ marginBottom: 12 }}>
+                Assigned pickups
+              </h2>
+              <DonationsFeed embedded scope="assigned" hidePostButton />
             </section>
-          )}
-        </div>
+            <section>
+              <h2 className="dash-section-title" style={{ marginBottom: 12 }}>
+                {role === 'ngo' ? 'NGO donations feed' : 'Volunteer pickups feed'}
+              </h2>
+              <DonationsFeed embedded defaultStatus="OPEN" hidePostButton />
+            </section>
+          </div>
+        ) : (
+          <section>
+            <h2 className="dash-section-title" style={{ marginBottom: 12 }}>
+              Your posted donations
+            </h2>
+            <DonationsFeed embedded scope="donor" defaultStatus="ALL" />
+          </section>
+        )}
       </main>
       <Footer />
-    </>
+    </div>
   )
 }

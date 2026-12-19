@@ -203,43 +203,57 @@ export default function Navbar() {
             ref={menuRef}
             data-open={menuOpen || undefined}
           >
-            <Link
-              to="/donate"
-              aria-current={location.pathname === '/donate' ? 'page' : undefined}
-              onClick={() => setMenuOpen(false)}
-            >
-              Donate food
-            </Link>
-            <Link
-              to="/donations?status=OPEN"
-              aria-current={
-                location.pathname === '/donations' && location.search !== '?status=CLAIMED'
-                  ? 'page'
-                  : undefined
-              }
-              onClick={() => setMenuOpen(false)}
-            >
-              NGOs
-            </Link>
-            <Link
-              to="/donations?status=CLAIMED"
-              aria-current={
-                location.pathname === '/donations' && location.search === '?status=CLAIMED'
-                  ? 'page'
-                  : undefined
-              }
-              onClick={() => setMenuOpen(false)}
-            >
-              Volunteers
-            </Link>
-            {session && (
-              <Link
-                to="/dashboard"
-                aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
-                onClick={() => setMenuOpen(false)}
-              >
-                Dashboard
-              </Link>
+            {session ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Dashboard
+                </Link>
+                {(session.user?.role === 'donor' || session.user?.role === 'restaurant') && (
+                  <Link
+                    to="/donate"
+                    aria-current={location.pathname === '/donate' ? 'page' : undefined}
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Donate food
+                  </Link>
+                )}
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/donate"
+                  aria-current={location.pathname === '/donate' ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Donate food
+                </Link>
+                <Link
+                  to="/donations?status=OPEN"
+                  aria-current={
+                    location.pathname === '/donations' && location.search !== '?status=CLAIMED'
+                      ? 'page'
+                      : undefined
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  NGOs
+                </Link>
+                <Link
+                  to="/donations?status=CLAIMED"
+                  aria-current={
+                    location.pathname === '/donations' && location.search === '?status=CLAIMED'
+                      ? 'page'
+                      : undefined
+                  }
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Volunteers
+                </Link>
+              </>
             )}
             <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
               How it works

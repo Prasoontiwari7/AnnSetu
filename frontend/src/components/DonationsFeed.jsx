@@ -276,16 +276,15 @@ export default function DonationsFeed({
 
   return (
     <>
-      <div className="feed-toolbar">
+      <div className="toolbar-row">
         {scope !== 'assigned' ? (
-          <div className="filter-tabs" role="tablist" aria-label="Filter donations by status">
+          <div className="filter-row" role="group" aria-label="Filter donations by status">
             {FILTERS.map((f) => (
               <button
                 key={f.value}
                 type="button"
-                role="tab"
-                aria-selected={filter === f.value}
-                className={`filter-tab${filter === f.value ? ' is-active' : ''}`}
+                aria-pressed={filter === f.value}
+                className="filter-pill"
                 onClick={() => setFilter(f.value)}
               >
                 {f.label}
@@ -296,18 +295,18 @@ export default function DonationsFeed({
           <div />
         )}
 
-        <div className="feed-toolbar-right">
+        <div className="toolbar-actions">
           <button
             type="button"
-            className="btn-secondary"
+            className="pill-btn-outline"
             onClick={refreshList}
             disabled={loading || !session}
           >
-            <RefreshIcon />
+            <RefreshIcon size={14} />
             Refresh
           </button>
           {showPostButton && (
-            <Link to="/donate" className="btn-primary">
+            <Link to="/donate" className="pill-btn">
               + Post donation
             </Link>
           )}
@@ -321,24 +320,22 @@ export default function DonationsFeed({
       )}
 
       {!session ? (
-        <div className="empty-state">
+        <div className="card-surface empty-state">
           <h3>Sign in to view donations</h3>
           <p>
             Listings are visible to signed-in donors, NGOs, and volunteers on the AnnSetu
             network.
           </p>
-          <button type="button" className="btn-primary" onClick={() => openSignInModal()}>
-            Sign in
-          </button>
+          <div className="empty-state-actions">
+            <button type="button" className="pill-btn" onClick={() => openSignInModal()}>
+              Sign in
+            </button>
+          </div>
         </div>
       ) : loading ? (
-        <div className="donations-grid">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="donation-card skeleton-card" aria-hidden="true" />
-          ))}
-        </div>
+        <div className="card-surface empty-state">Loading donations...</div>
       ) : visibleItems.length === 0 ? (
-        <div className="empty-state">
+        <div className="card-surface empty-state">
           <h3>
             {scope === 'assigned'
               ? 'No assigned pickups right now'
@@ -348,13 +345,17 @@ export default function DonationsFeed({
             {scope === 'assigned'
               ? 'Claim an open donation below to start a pickup.'
               : filter === 'OPEN'
-                ? 'All posted surplus has been claimed. Check back soon or post a donation.'
+                ? isClaimerRole
+                  ? 'All posted surplus has been claimed. Check back soon for new pickups.'
+                  : 'All posted surplus has been claimed. Check back soon or post a donation.'
                 : 'Switch tabs or refresh to see the latest updates.'}
           </p>
           {showPostButton && (
-            <Link to="/donate" className="btn-primary">
-              Post a donation
-            </Link>
+            <div className="empty-state-actions">
+              <Link to="/donate" className="pill-btn">
+                Post a donation
+              </Link>
+            </div>
           )}
         </div>
       ) : (
@@ -417,11 +418,11 @@ export default function DonationsFeed({
 
                 <CompactUrgency score={item.urgency_score} />
 
-                <div className="donation-card-actions">
+                <div className="donation-card-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
                   {item.status === 'OPEN' && isClaimerRole && (
                     <button
                       type="button"
-                      className="btn-primary"
+                      className="action-btn"
                       disabled={busy}
                       onClick={() => handleClaim(item)}
                     >
@@ -432,7 +433,7 @@ export default function DonationsFeed({
                   {item.status === 'OPEN' && isDonor && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="pill-btn-outline"
                       disabled={busy}
                       onClick={() => handleCancel(item)}
                     >
@@ -444,7 +445,7 @@ export default function DonationsFeed({
                     <>
                       <button
                         type="button"
-                        className="btn-primary"
+                        className="action-btn is-coral"
                         disabled={busy}
                         onClick={() => handleDeliver(item)}
                       >
@@ -452,7 +453,7 @@ export default function DonationsFeed({
                       </button>
                       <button
                         type="button"
-                        className="btn-secondary"
+                        className="pill-btn-outline"
                         disabled={busy}
                         onClick={() => handleRelease(item)}
                       >
@@ -468,10 +469,11 @@ export default function DonationsFeed({
                   {item.status !== 'CANCELLED' && (
                     <button
                       type="button"
-                      className="btn-secondary"
+                      className="pill-btn-outline"
+                      style={{ gap: '5px', padding: '7px 13px' }}
                       onClick={() => openCommute(item)}
                     >
-                      <RouteIcon />
+                      <RouteIcon size={14} />
                       Route
                     </button>
                   )}

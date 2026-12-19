@@ -5,21 +5,17 @@ import './Pages.css'
 
 export default function Donations() {
   return (
-    <>
+    <div className="hero-page">
       <Navbar />
-      <main className="page-main">
-        <div className="container">
-          <div className="page-header">
-            <h1>Live donations</h1>
-            <p className="page-sub">
-              Sorted by urgency and safe-until window. Claim open listings or mark pickups
-              delivered.
-            </p>
-          </div>
-          <DonationsFeed />
-        </div>
+      <main className="page-shell">
+        <h1 className="page-title">Donations near you</h1>
+        <p className="page-sub">
+          Claim a donation before its safe window closes, and check AWS commute routes from your
+          GPS.
+        </p>
+        <DonationsFeed />
       </main>
       <Footer />
-    </>
+    </div>
   )
 }
