@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { formatFoodType } from '../lib/api.js'
+import { formatFoodType, listDonations, updateDonationLocation } from '../lib/api.js'
 import { closeModal } from '../lib/dialog.js'
 import {
   calculateCommuteRoute,
@@ -57,6 +57,11 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   const [gpsBusy, setGpsBusy] = useState(false)
   const [error, setError] = useState('')
 
+  const [sharingLive, setSharingLive] = useState(false)
+  const [liveUpdatedAt, setLiveUpdatedAt] = useState(null)
+  const [liveMarkerPos, setLiveMarkerPos] = useState(null)
+  const [liveError, setLiveError] = useState('')
+
   // Initialize destination end from the donation whenever modal opens for a donation
   useEffect(() => {
     if (!donation) return
@@ -106,6 +111,84 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
       cancelled = true
     }
   }, [originPos, destPos, travelMode])
+
+  // Auto-poll live location every 15s when viewing a CLAIMED donation
+  useEffect(() => {
+    if (!donation || donation.status !== 'CLAIMED') return
+    const poll = async () => {
+      try {
+        const all = await listDonations('ALL')
+        const fresh = all.find((d) => d.donationId === donation.donationId)
+        if (!fresh) return
+        if (fresh.liveLat && fresh.liveLng) {
+          setLiveMarkerPos([fresh.liveLng, fresh.liveLat])
+        }
+        if (fresh.liveUpdatedAt) {
+          const updatedDate = new Date(fresh.liveUpdatedAt)
+          const diffSec = Math.round((Date.now() - updatedDate.getTime()) / 1000)
+          setLiveUpdatedAt(diffSec > 0 ? diffSec : null)
+        }
+      } catch (_) {
+        // ignore
+      }
+    }
+    poll()
+    const interval = setInterval(poll, 15000)
+    return () => clearInterval(interval)
+  }, [donation])
+
+  // Share live location when toggle is on: watchPosition throttled to ~12s
+  useEffect(() => {
+    if (!sharingLive || !donation) return
+    let lastSend = 0
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const now = Date.now()
+        if (now - lastSend < 12000) return
+        lastSend = now
+        const { latitude, longitude } = pos.coords
+        updateDonationLocation(donation.donationId, { lat: latitude, lng: longitude })
+          .then(() => {
+            const updatedDate = new Date()
+            setLiveUpdatedAt(0)
+            setTimeout(() => {
+              const diffSec = Math.round((Date.now() - updatedDate.getTime()) / 1000)
+              setLiveUpdatedAt(diffSec > 0 ? diffSec : null)
+            }, 1000)
+          })
+          .catch(() => {
+            setLiveError('Could not share live location.')
+          })
+      },
+      (err) => {
+        setLiveError('Geolocation unavailable: ' + (err.message || err))
+        setSharingLive(false)
+      },
+      { enableHighAccuracy: true, maximumAge: 10000, timeout: 5000 }
+    )
+    return () => {
+      if (watchId) navigator.geolocation.clearWatch(watchId)
+    }
+  }, [sharingLive, donation])
+
+  // Inject global live-pulse keyframes if not already present
+  useEffect(() => {
+    const already = document.querySelector('style[data-live-pulse]')
+    if (already) return
+    const style = document.createElement('style')
+    style.setAttribute('data-live-pulse', 'true')
+    style.textContent = `
+      @keyframes annsetu-live-pulse {
+        0% { transform: scale(0.55); opacity: 0.9; }
+        70% { transform: scale(1.35); opacity: 0; }
+        100% { transform: scale(1.35); opacity: 0; }
+      }
+    `
+    document.head.appendChild(style)
+    return () => {
+      if (style.parentNode) style.parentNode.removeChild(style)
+    }
+  }, [])
 
   async function useMyGps() {
     setGpsBusy(true)
@@ -175,6 +258,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   const travelLabel = TRAVEL_MODES.find((m) => m.value === travelMode)?.label || travelMode
 
   function handleClose() {
+    setSharingLive(false)
     closeModal(dialogRef, onClose)
   }
 
@@ -312,6 +396,18 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
             <circle className="route-start-core" cx={svgData.start[0]} cy={svgData.start[1]} r="3" />
             <circle className="route-end" cx={svgData.end[0]} cy={svgData.end[1]} r="8" />
             <circle className="route-end-core" cx={svgData.end[0]} cy={svgData.end[1]} r="3.2" />
+            {liveMarkerPos && (
+              <circle
+                className="route-live-marker"
+                cx={liveMarkerPos[0]}
+                cy={liveMarkerPos[1]}
+                r="8"
+                fill={sharingLive ? '#2e7d32' : '#e86c00'}
+                stroke="#fff"
+                strokeWidth="1.5"
+                style={{ animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none' }}
+              />
+            )}
           </svg>
           <div className="route-stats">
             <div>
@@ -322,8 +418,43 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
                 Live AWS Location Service route ({travelLabel})
               </div>
             </div>
-            <span className="status-pill is-open">Ready to commute</span>
+            <span className="status-pill is-open">Ready to commute ({sharingLive ? 'Live' : 'Offline'})</span>
           </div>
+        </div>
+      )}
+
+      <div className="live-sharing-row" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          className={sharingLive ? 'pill-btn is-coral' : 'pill-btn-outline'}
+          onClick={() => {
+            if (!navigator.geolocation) {
+              setLiveError('Geolocation not supported in this browser.')
+              return
+            }
+            setSharingLive(!sharingLive)
+          }}
+        >
+          <span
+            style={{
+              display: 'inline-block',
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              background: sharingLive ? '#2e7d32' : '#888',
+              marginRight: 6,
+              animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none',
+            }}
+            aria-hidden="true"
+          />
+          {sharingLive ? 'Stop sharing live location' : 'Share live location'}
+        </button>
+        {liveError && <span className="error-banner" style={{ margin: 0 }}>{liveError}</span>}
+      </div>
+
+      {liveUpdatedAt !== null && typeof liveUpdatedAt === 'number' && (
+        <div style={{ marginTop: '8px', fontSize: '11px', color: 'var(--muted)' }}>
+          Last updated {liveUpdatedAt}s ago
         </div>
       )}
     </dialog>

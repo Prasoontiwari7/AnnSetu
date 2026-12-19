@@ -256,6 +256,7 @@ Resources:
       Environment:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
+          SENDER_EMAIL: 'noreply@example.com'
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -264,6 +265,11 @@ Resources:
               Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: '*'
       Events:
         ClaimDonation:
           Type: HttpApi
@@ -279,6 +285,7 @@ Resources:
       Environment:
         Variables:
           TOPIC_ARN: !Ref AnnSetuAlertsTopic
+          SENDER_EMAIL: 'noreply@example.com'
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -287,6 +294,11 @@ Resources:
               Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: '*'
       Events:
         DeliverDonation:
           Type: HttpApi
@@ -335,6 +347,31 @@ Resources:
             ApiId: !Ref AnnSetuHttpApi
             Method: post
             Path: /donations/{id}/cancel
+
+  UpdateLocationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: update_location.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
+      Events:
+        UpdateLocation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations/{id}/location
 
   UploadUrlFunction:
     Type: AWS::Serverless::Function

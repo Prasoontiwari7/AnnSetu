@@ -1,21 +1,22 @@
 import json
 import os
+from datetime import datetime, timezone
+from decimal import Decimal
 
 import boto3
 from botocore.exceptions import ClientError
-from decimal import Decimal
 
 from common import ok, error, get_caller, decimal_default
+from notifications import send_email_safe, build_delivery_email
 
 TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
 SNS = boto3.client('sns')
 HEADERS = {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}
 
-
 def lambda_handler(event, context):
-    # Get caller from JWT claims
     caller = get_caller(event)
     user_id = caller.get("user_id")
+    volunteer_email = caller.get("email")
     if not user_id:
         return error("UNAUTHORIZED", "Missing required JWT claims", 401)
 
@@ -40,6 +41,20 @@ def lambda_handler(event, context):
             return error("NOT_CLAIMED", 'Donation is not CLAIMED by you', 409)
         raise
 
+    now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    # Send delivery confirmation emails (best-effort, never crashes response)
+    try:
+        item = TABLE.get_item(Key={'donationId': donation_id}).get('Item') or {}
+        donor_email = item.get('donor_email') or item.get('donor_id') or ''
+        title = item.get('title') or 'Food donation'
+        portions = item.get('quantity') or '—'
+        subject, body_text, body_html = build_delivery_email(title, portions, now_iso, volunteer_email or '', donor_email)
+        recipients = [addr for addr in [donor_email, volunteer_email] if addr]
+        send_email_safe(recipients, subject, body_text, body_html)
+    except Exception:
+        pass
+
     topic_arn = os.environ.get('TOPIC_ARN')
     if topic_arn:
         SNS.publish(
@@ -48,7 +63,6 @@ def lambda_handler(event, context):
             Message=json.dumps({'donationId': donation_id, 'status': 'DELIVERED'}))
 
     return ok({'donationId': donation_id, 'status': 'DELIVERED'})
-
 
 def _decimal_default(value):
     if isinstance(value, Decimal):

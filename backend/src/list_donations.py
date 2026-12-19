@@ -10,9 +10,7 @@ TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
 S3 = boto3.client('s3')
 HEADERS = {'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*'}
 
-
 def lambda_handler(event, context):
-    # Get caller from JWT claims
     caller = get_caller(event)
     user_id = caller.get("user_id")
 
@@ -26,12 +24,14 @@ def lambda_handler(event, context):
 
     donations = []
     for item in result['Items']:
-        # Redact PII: remove phone and exactAddress unless user is donor or claimer
         if user_id != item.get('donor_id') and user_id != item.get('claimed_by_id'):
-            item = dict(item)  # shallow copy
+            item = dict(item)
             item.pop('phone', None)
             item.pop('exactAddress', None)
             item.pop('volunteer_email', None)
+            item.pop('liveLat', None)
+            item.pop('liveLng', None)
+            item.pop('liveUpdatedAt', None)
         if item.get('image_key'):
             item['image_url'] = S3.generate_presigned_url(
                 'get_object',

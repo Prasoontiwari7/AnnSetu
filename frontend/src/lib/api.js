@@ -166,3 +166,11 @@ export async function askChefBot(question, context = {}) {
     body: JSON.stringify({ question, ...context }),
   })
 }
+
+export async function updateDonationLocation(id, { lat, lng }) {
+  return requestJson(`/donations/${encodeURIComponent(id)}/location`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ lat: lat, lng: lng }),
+  })
+}

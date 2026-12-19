@@ -17,6 +17,7 @@ def lambda_handler(event, context):
     # Get caller from JWT claims
     caller = get_caller(event)
     donor_id = caller.get("user_id")
+    donor_email = caller.get("email")
     if not donor_id:
         return error("UNAUTHORIZED", "Missing donor identity", 401)
 
@@ -63,6 +64,7 @@ def lambda_handler(event, context):
     donation = {
         "donationId": str(uuid.uuid4()),
         "donor_id": donor_id,
+        "donor_email": donor_email,
         "status": "OPEN",
         "food_type": food_type,
         "hours_since_cooked": hours_since_cooked,
