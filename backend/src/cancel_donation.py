@@ -1,11 +1,10 @@
-import json
 import os
 
 import boto3
 from botocore.exceptions import ClientError
 from decimal import Decimal
 
-from common import ok, error, get_caller, decimal_default
+from common import ok, error, get_caller, decimal_default, publish_alert
 
 TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
 SNS = boto3.client('sns')
@@ -41,12 +40,20 @@ def lambda_handler(event, context):
             return error("NOT_CANCELLABLE", 'Only the donor can cancel an OPEN or CLAIMED donation', 409)
         raise
 
-    topic_arn = os.environ.get('TOPIC_ARN')
-    if topic_arn:
-        SNS.publish(
-            TopicArn=topic_arn,
-            Subject='Donation cancelled',
-            Message=json.dumps({'donationId': donation_id, 'status': 'CANCELLED', 'cancelled_by': user_id}))
+    item = {}
+    try:
+        item = TABLE.get_item(Key={'donationId': donation_id}).get('Item') or {}
+    except ClientError:
+        item = {}
+
+    title = item.get('title') or 'Food donation'
+    quantity = item.get('quantity') or 'unspecified quantity'
+    publish_alert(
+        SNS,
+        os.environ.get('TOPIC_ARN'),
+        'Donation cancelled',
+        f"Donation cancelled: {title} ({quantity}) is no longer available. Status: CANCELLED.",
+    )
 
     return ok({'donationId': donation_id, 'status': 'CANCELLED'})
 

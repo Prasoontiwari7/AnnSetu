@@ -49,6 +49,17 @@ def get_caller(event: dict) -> dict:
     }
 
 
+def publish_alert(sns, topic_arn: Optional[str], subject: str, message: str) -> bool:
+    """Publish a plain-English alert to SNS. Best-effort: never raises."""
+    if not topic_arn:
+        return False
+    try:
+        sns.publish(TopicArn=topic_arn, Subject=subject[:100], Message=message)
+        return True
+    except Exception:
+        return False
+
+
 # ---------------------------------------------------------------------------
 # Input validation helpers
 # ---------------------------------------------------------------------------

@@ -156,7 +156,8 @@ Resources:
               "Resource": "arn:aws:states:::sns:publish",
               "Parameters": {
                 "TopicArn": "${AnnSetuAlertsTopic}",
-                "Message.$": "$"
+                "Subject": "New AnnSetu donation posted",
+                "Message.$": "$.message"
               },
               "Next": "WaitUntilExpiry"
             },
@@ -261,7 +262,9 @@ Resources:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
-              Action: dynamodb:UpdateItem
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
               Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
@@ -290,7 +293,9 @@ Resources:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
-              Action: dynamodb:UpdateItem
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
               Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
@@ -336,7 +341,9 @@ Resources:
         - Version: '2012-10-17'
           Statement:
             - Effect: Allow
-              Action: dynamodb:UpdateItem
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
               Resource: !GetAtt AnnSetuDonationsTable.Arn
         - SNSPublishMessagePolicy:
             TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
@@ -395,6 +402,15 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: chefbot.lambda_handler
+      Environment:
+        Variables:
+          CHEF_BOT_MODEL_ID: 'amazon.nova-lite-v1:0'
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: '*'
       Events:
         ChefBot:
           Type: HttpApi

@@ -1,10 +1,15 @@
 import json
+import logging
+import os
+import re
 
 import boto3
 from botocore.config import Config
 
+logger = logging.getLogger()
+
 BEDROCK = boto3.client('bedrock-runtime', config=Config(retries={'max_attempts': 5, 'mode': 'adaptive'}))
-MODEL_ID = 'amazon.nova-lite-v1:0'
+MODEL_ID = os.environ.get('CHEF_BOT_MODEL_ID', 'amazon.nova-lite-v1:0')
 
 FOOD_CATEGORIES = {
     'hot_cooked': 'hot cooked meals such as rice, curries, biryani and gravies',
@@ -16,6 +21,40 @@ TONES = {
     'quick': 'one concise, practical sentence-per-tip answer',
     'detailed': 'a detailed step-by-step checklist of 4 to 6 short, concrete steps',
 }
+
+QUESTION_TOPICS = (
+    (('buffet', 'party', 'event', 'crowd', 'guest'),
+     'For buffet or party service, keep hot dishes above 60C in chafing dishes or insulated '
+     'urns and cold dishes below 5C, and refill in small batches so no tray sits in the '
+     'danger zone.'),
+    (('waste', 'leftover', 'leftovers'),
+     'To cut waste, plan quantities against the expected headcount, pack unserved food in '
+     'sealed takeaway containers the same evening, and log near-expiry stock for the next '
+     'drive.'),
+    (('dal', 'rice', 'curry', 'biryani', 'pulao', 'gravy', 'sabzi'),
+     'Dal, rice and gravies hold heat and moisture: cool them in shallow covered containers '
+     'under 5cm deep, refrigerate within 2 hours of cooking, and reheat to a rolling boil '
+     'before serving.'),
+    (('chicken', 'meat', 'fish', 'egg', 'eggs', 'keema', 'nonveg'),
+     'Chicken, fish and eggs spoil fastest: keep them below 5C on ice in sealed leak-proof '
+     'containers, packed last and loaded first, and hand them off within 2 hours.'),
+    (('sweet', 'sweets', 'mithai', 'dessert', 'desserts', 'gulab', 'jamun', 'rabri', 'cake', 'halwa'),
+     'Milk-based sweets need the coldest chain: hold them below 10C on ice packs in a closed '
+     'box, never mix fresh-cream trays with long-travel ones, and discard anything left above '
+     '10C for more than 2 hours.'),
+    (('transport', 'travel', 'pickup', 'deliver', 'delivery', 'commute', 'vehicle', 'bike', 'scooter'),
+     'For the pickup leg, share the GPS pin only after the claim is confirmed, pre-chill or '
+     'pre-heat the vehicle, and keep boxes insulated and upright so the temperature chain is '
+     'not broken in transit.'),
+    (('reheat', 'warm', 'reheating', 'microwave'),
+     'Reheat leftovers only once, to at least 75C and steaming all the way through, in shallow '
+     'covered containers, and never reheat food that already spent more than 2 hours in the '
+     'danger zone.'),
+    (('fridge', 'refrigerate', 'refrigerator', 'store', 'storage', 'cool', 'chill', 'ice'),
+     'At the receiving end, chill perishables in the coldest part of the fridge below 5C, '
+     'label every container with its cook time, and use everything within the safe window '
+     'shown on the donation.'),
+)
 
 DEFAULT_QUESTION = (
     'Suggest a food safety tip and a zero waste idea for our next festive donation drive.'
@@ -40,7 +79,8 @@ def lambda_handler(event, context):
             inferenceConfig={'maxTokens': 800, 'temperature': 0.6})
         result = _extract_tips(response['output']['message']['content'][0]['text'], ctx)
     except Exception:
-        result = _fallback(ctx)
+        logger.exception('ChefBot Bedrock invocation failed (model=%s); serving tailored fallback', MODEL_ID)
+        result = _fallback(ctx, question)
 
     return {'statusCode': 200, 'headers': HEADERS, 'body': json.dumps(result)}
 
@@ -201,7 +241,16 @@ def _category_waste_idea(food_type):
     }[food_type]
 
 
-def _fallback_checklist(food_type, portions, temp_c):
+def _match_topics(question):
+    text = (question or '').lower()
+    matched = []
+    for keywords, tip in QUESTION_TOPICS:
+        if any(re.search(r'\b' + re.escape(keyword) + r'\b', text) for keyword in keywords):
+            matched.append(tip)
+    return matched
+
+
+def _fallback_checklist(food_type, portions, temp_c, topics=()):
     hot = food_type == 'hot_cooked'
     dairy = food_type == 'sweets_dairy'
     steps = [
@@ -220,14 +269,20 @@ def _fallback_checklist(food_type, portions, temp_c):
         'Share the pickup GPS pin and contact number only after an NGO or volunteer claims the donation.',
         'Confirm delivery with a quick photo or message so the donor can log a successful rescue.',
     ]
-    return steps
+    steps.extend(topics[:3])
+    return steps[:8]
 
 
-def _fallback(ctx):
+def _fallback(ctx, question):
+    topics = _match_topics(question)
     result = {
         'safety_tip': _category_safety_tip(ctx['food_type'], ctx['portions'], ctx['temp_c']),
         'zero_waste_idea': _category_waste_idea(ctx['food_type']),
     }
+    if topics:
+        result['safety_tip'] += ' ' + ' '.join(topics[:2])
     if ctx['tone'] == 'detailed':
-        result['checklist'] = _fallback_checklist(ctx['food_type'], ctx['portions'], ctx['temp_c'])
+        result['checklist'] = _fallback_checklist(
+            ctx['food_type'], ctx['portions'], ctx['temp_c'], topics
+        )
     return result

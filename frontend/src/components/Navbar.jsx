@@ -425,17 +425,6 @@ export default function Navbar() {
                 {authError && <div className="auth-msg is-error">{authError}</div>}
                 {authInfo && <div className="auth-msg is-info">{authInfo}</div>}
                 <div className="identity-actions">
-                  <button
-                    type="button"
-                    className="identity-clear"
-                    onClick={() => {
-                      setAuthError('')
-                      setAuthInfo('')
-                      setMode('signup')
-                    }}
-                  >
-                    Create account
-                  </button>
                   <button type="submit" className="identity-save" disabled={busy}>
                     {busy ? 'Signing in...' : 'Sign in'}
                   </button>

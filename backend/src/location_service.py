@@ -4,6 +4,8 @@ Request/response contracts mirror frontend/src/lib/location.js:
   - POST /location/search {"QueryText": str, "BiasPosition"?: [lon, lat]}
     -> {"places": [{"label": str, "position": [lon, lat], "placeId": str, "address": str}]}
   - POST /location/route {"Origin": [lon, lat], "Destination": [lon, lat], "TravelMode"?: str}
+    TravelMode accepts 'Car' and 'Walking'; 'Motorcycle'/'Two-wheeler' is mapped to 'Car'
+    because the HERE data source rejects other modes with ValidationException.
     -> {"distanceKm": float, "durationMin": int, "polyline": [[lon, lat]], "origin": [lon, lat], "destination": [lon, lat]}
 """
 
@@ -17,7 +19,17 @@ from common import ok, error, get_caller
 
 LOCATION = boto3.client("location")
 
-TRAVEL_MODES = {"Car", "Truck", "Walking", "Bicycle", "Motorcycle"}
+# The HERE data source behind AnnSetuRouteCalculator only supports Car and Walking;
+# anything else (Motorcycle, Bicycle, Truck) raises ValidationException.
+TRAVEL_MODES = {"Car", "Walking"}
+TRAVEL_MODE_ALIASES = {
+    "Motorcycle": "Car",
+    "Two-wheeler": "Car",
+    "Two Wheeler": "Car",
+    "Bike": "Car",
+    "Scooter": "Car",
+    "Walk": "Walking",
+}
 MAX_PLACE_RESULTS = 5
 FILTER_COUNTRIES = ["IND"]
 DEFAULT_TRAVEL_MODE = "Car"
@@ -119,11 +131,11 @@ def route_handler(event, context):
     if body is None:
         return error("INVALID_JSON", "Request body must be valid JSON", 400)
 
-    travel_mode = body.get("TravelMode") or DEFAULT_TRAVEL_MODE
+    travel_mode = TRAVEL_MODE_ALIASES.get(body.get("TravelMode") or DEFAULT_TRAVEL_MODE)
     if travel_mode not in TRAVEL_MODES:
         return error(
             "VALIDATION_ERROR",
-            "TravelMode must be one of: " + ", ".join(sorted(TRAVEL_MODES)),
+            "TravelMode must be 'Car' or 'Walking' (two-wheeler trips are routed as Car).",
             400,
         )
 
@@ -143,9 +155,18 @@ def route_handler(event, context):
             IncludeLegGeometry=True,
         )
     except ClientError as err:
+        code = err.response["Error"]["Code"]
+        if code == "ValidationException":
+            detail = err.response["Error"].get("Message") or "unsupported route request"
+            return error(
+                "ROUTE_VALIDATION_FAILED",
+                "AWS Location could not validate this route: " + detail
+                + " Use Car or Walking travel mode and endpoints inside India.",
+                400,
+            )
         return error(
             "ROUTE_CALCULATION_FAILED",
-            "Route calculation failed: " + str(err.response["Error"]["Code"]),
+            "Route calculation failed: " + code,
             502,
         )
 

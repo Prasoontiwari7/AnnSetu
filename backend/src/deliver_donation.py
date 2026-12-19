@@ -1,4 +1,3 @@
-import json
 import os
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -6,7 +5,7 @@ from decimal import Decimal
 import boto3
 from botocore.exceptions import ClientError
 
-from common import ok, error, get_caller, decimal_default
+from common import ok, error, get_caller, decimal_default, publish_alert
 from notifications import send_email_safe, build_delivery_email
 
 TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
@@ -43,24 +42,30 @@ def lambda_handler(event, context):
 
     now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-    # Send delivery confirmation emails (best-effort, never crashes response)
+    item = {}
     try:
         item = TABLE.get_item(Key={'donationId': donation_id}).get('Item') or {}
+    except ClientError:
+        item = {}
+
+    title = item.get('title') or 'Food donation'
+    quantity = item.get('quantity') or 'unspecified quantity'
+
+    # Notify donor + volunteer by email (best-effort, never crashes response)
+    try:
         donor_email = item.get('donor_email') or item.get('donor_id') or ''
-        title = item.get('title') or 'Food donation'
-        portions = item.get('quantity') or '—'
-        subject, body_text, body_html = build_delivery_email(title, portions, now_iso, volunteer_email or '', donor_email)
+        subject, body_text, body_html = build_delivery_email(title, quantity, now_iso, volunteer_email or '', donor_email)
         recipients = [addr for addr in [donor_email, volunteer_email] if addr]
         send_email_safe(recipients, subject, body_text, body_html)
     except Exception:
         pass
 
-    topic_arn = os.environ.get('TOPIC_ARN')
-    if topic_arn:
-        SNS.publish(
-            TopicArn=topic_arn,
-            Subject='Donation delivered',
-            Message=json.dumps({'donationId': donation_id, 'status': 'DELIVERED'}))
+    publish_alert(
+        SNS,
+        os.environ.get('TOPIC_ARN'),
+        'Donation delivered',
+        f"Donation delivered: {title} ({quantity}) was marked delivered. Thank you!",
+    )
 
     return ok({'donationId': donation_id, 'status': 'DELIVERED'})
 

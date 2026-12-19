@@ -1,10 +1,9 @@
-import json
 import os
 import boto3
 from botocore.exceptions import ClientError
 from decimal import Decimal
 
-from common import ok, error, get_caller, decimal_default
+from common import ok, error, get_caller, decimal_default, publish_alert
 from notifications import send_email_safe, build_claim_email
 
 TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
@@ -25,8 +24,8 @@ def lambda_handler(event, context):
 
     try:
         item = TABLE.get_item(Key={'donationId': donation_id}).get('Item')
-    except Exception:
-        return error("NOT_FOUND", "Donation not found", 404)
+    except ClientError:
+        return error("INTERNAL_ERROR", 'Could not load this donation right now. Please try again.', 500)
     if not item:
         return error("NOT_FOUND", "Donation not found", 404)
 
@@ -52,7 +51,7 @@ def lambda_handler(event, context):
     try:
         donor_email = item.get('donor_email') or item.get('donor_id') or ''
         title = item.get('title') or 'Food donation'
-        portions = item.get('quantity') or '—'
+        portions = item.get('quantity') or 'unspecified quantity'
         pickup_location = item.get('location') or item.get('exactAddress') or '—'
         subject, body_text, body_html = build_claim_email(title, portions, pickup_location, volunteer_email, donor_email)
         recipients = [addr for addr in [donor_email, volunteer_email] if addr]
@@ -60,13 +59,14 @@ def lambda_handler(event, context):
     except Exception:
         pass
 
-    topic_arn = os.environ.get('TOPIC_ARN')
-    if topic_arn:
-        SNS.publish(
-            TopicArn=topic_arn,
-            Subject='Donation claimed',
-            Message=json.dumps({'donationId': donation_id, 'status': 'CLAIMED',
-                                'claimed_by': claimed_by_id, 'volunteer_email': volunteer_email}))
+    title = item.get('title') or 'Food donation'
+    quantity = item.get('quantity') or 'unspecified quantity'
+    publish_alert(
+        SNS,
+        os.environ.get('TOPIC_ARN'),
+        'Donation claimed',
+        f"Donation claimed: {title} ({quantity}) has been claimed by {volunteer_email}. Status: CLAIMED.",
+    )
 
     return ok({'donationId': donation_id, 'status': 'CLAIMED'})
 

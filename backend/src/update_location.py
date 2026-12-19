@@ -42,7 +42,10 @@ def lambda_handler(event, context):
         return error('VALIDATION_ERROR', 'Coordinates out of valid range', 400)
 
     # Verify the caller is the volunteer/NGO who claimed this donation (status = CLAIMED)
-    item = TABLE.get_item(Key={'donationId': donation_id}).get('Item')
+    try:
+        item = TABLE.get_item(Key={'donationId': donation_id}).get('Item')
+    except ClientError:
+        return error('INTERNAL_ERROR', 'Could not load this donation right now. Please try again.', 500)
     if not item:
         return error('NOT_FOUND', 'Donation not found', 404)
 
@@ -56,18 +59,15 @@ def lambda_handler(event, context):
     # Update live location and timestamp
     now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-    try:
-        TABLE.update_item(
-            Key={'donationId': donation_id},
-            UpdateExpression='SET liveLat = :lat, liveLng = :lng, liveUpdatedAt = :ts',
-            ExpressionAttributeValues={
-                ':lat': lat_f,
-                ':lng': lng_f,
-                ':ts': now_iso,
-            },
-        )
-    except ClientError as err:
-        raise err
+    TABLE.update_item(
+        Key={'donationId': donation_id},
+        UpdateExpression='SET liveLat = :lat, liveLng = :lng, liveUpdatedAt = :ts',
+        ExpressionAttributeValues={
+            ':lat': lat_f,
+            ':lng': lng_f,
+            ':ts': now_iso,
+        },
+    )
 
     # Publish SNS alert for location update (optional, keeps existing SNS alerts as fallback)
     topic_arn = os.environ.get('TOPIC_ARN')

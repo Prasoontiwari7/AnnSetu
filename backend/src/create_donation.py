@@ -87,7 +87,16 @@ def lambda_handler(event, context):
         donation["image_key"] = image_key
 
     TABLE.put_item(Item=donation)
+    label = title or food_type.replace("_", " ")
+    quantity_text = f" ({quantity})" if quantity else ""
+    location_text = f" at {location}" if location else ""
+    safe_until_text = safe_until.strftime("%d %b %Y, %I:%M %p UTC")
+    alert_message = (
+        f"New donation posted: {label}{quantity_text}{location_text}. "
+        f"Safe until {safe_until_text}."
+    )
     alert_payload = {k: v for k, v in donation.items() if k not in ("phone", "exactAddress")}
+    alert_payload["message"] = alert_message
     execution = STATES.start_execution(
         stateMachineArn=os.environ["STATE_MACHINE_ARN"],
         input=json.dumps(alert_payload, default=decimal_default),
