@@ -144,3 +144,5 @@ sam deploy
 ## ❤️ Built With Passion
 
 Every line of code in **AnnSetu** was built with one goal: making sure good food never goes to waste when someone nearby needs a meal. If this project inspires you, give it a ⭐ and feel free to open an issue or PR!
+
+Made with ❤️ by [Prasoon Tiwari](https://github.com/Prasoontiwari7), [Raghav Pandey](https://github.com/CommanderRag), [Pranjal Sharma](https://github.com/Pranjal-102/)
