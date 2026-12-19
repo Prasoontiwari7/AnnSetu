@@ -312,6 +312,31 @@ Resources:
             Method: post
             Path: /donations/{id}/deliver
 
+  ReleaseDonationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: release_donation.lambda_handler
+      Environment:
+        Variables:
+          TOPIC_ARN: !Ref AnnSetuAlertsTopic
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt AnnSetuDonationsTable.Arn
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
+      Events:
+        ReleaseDonation:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AnnSetuHttpApi
+            Method: post
+            Path: /donations/{id}/release
+
   ExpireDonationFunction:
     Type: AWS::Serverless::Function
     Properties:
@@ -359,9 +384,6 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: update_location.lambda_handler
-      Environment:
-        Variables:
-          TOPIC_ARN: !Ref AnnSetuAlertsTopic
       Policies:
         - Version: '2012-10-17'
           Statement:
@@ -370,8 +392,6 @@ Resources:
                 - dynamodb:GetItem
                 - dynamodb:UpdateItem
               Resource: !GetAtt AnnSetuDonationsTable.Arn
-        - SNSPublishMessagePolicy:
-            TopicName: !GetAtt AnnSetuAlertsTopic.TopicName
       Events:
         UpdateLocation:
           Type: HttpApi
@@ -404,7 +424,7 @@ Resources:
       Handler: chefbot.lambda_handler
       Environment:
         Variables:
-          CHEF_BOT_MODEL_ID: 'amazon.nova-lite-v1:0'
+          CHEF_BOT_MODEL_ID: 'apac.amazon.nova-lite-v1:0'
       Policies:
         - Version: '2012-10-17'
           Statement:

@@ -1,4 +1,6 @@
+import json
 import os
+from datetime import datetime, timezone
 import boto3
 from botocore.exceptions import ClientError
 from decimal import Decimal
@@ -29,22 +31,32 @@ def lambda_handler(event, context):
     if not item:
         return error("NOT_FOUND", "Donation not found", 404)
 
+    now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
     try:
         TABLE.update_item(
             Key={'donationId': donation_id},
-            UpdateExpression='SET #status = :claimed, claimed_by_id = :by, volunteer_email = :email',
-            ExpressionAttributeNames={'#status': 'status'},
+            UpdateExpression=(
+                'SET #s = :claimed, claimed_by_id = :by, claimed_by = :email, '
+                'volunteer_email = :email, claimed_at = :now, updatedAt = :now'
+            ),
+            ExpressionAttributeNames={'#s': 'status'},
             ExpressionAttributeValues={
                 ':claimed': 'CLAIMED',
                 ':by': claimed_by_id,
                 ':email': volunteer_email,
+                ':now': now_iso,
                 ':open': 'OPEN',
             },
-            ConditionExpression='#status = :open',
+            ConditionExpression='#s = :open',
         )
     except ClientError as err:
         if err.response['Error']['Code'] == 'ConditionalCheckFailedException':
-            return error("NOT_OPEN", 'Donation is not OPEN', 409)
+            return {
+                'statusCode': 409,
+                'headers': HEADERS,
+                'body': json.dumps({'error': 'This donation was already claimed.'}),
+            }
         raise
 
     # Send claim notification emails (best-effort, never crashes response)

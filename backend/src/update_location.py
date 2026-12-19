@@ -69,24 +69,6 @@ def lambda_handler(event, context):
         },
     )
 
-    # Publish SNS alert for location update (optional, keeps existing SNS alerts as fallback)
-    topic_arn = os.environ.get('TOPIC_ARN')
-    if topic_arn:
-        try:
-            SNS.publish(
-                TopicArn=topic_arn,
-                Subject='Donation location update',
-                Message=json.dumps({
-                    'donationId': donation_id,
-                    'lat': lat_f,
-                    'lng': lng_f,
-                    'updatedAt': now_iso,
-                    'claimed_by': user_email,
-                }),
-            )
-        except ClientError:
-            pass  # SES errors in notifications are caught separately; SNS best-effort
-
     return ok({
         'donationId': donation_id,
         'lat': lat_f,

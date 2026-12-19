@@ -136,6 +136,14 @@ export async function deliverDonation(donationId) {
   })
 }
 
+export async function releaseDonation(donationId) {
+  return requestJson(`/donations/${encodeURIComponent(donationId)}/release`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({}),
+  })
+}
+
 export async function cancelDonation(donationId) {
   return requestJson(`/donations/${encodeURIComponent(donationId)}/cancel`, {
     method: 'POST',

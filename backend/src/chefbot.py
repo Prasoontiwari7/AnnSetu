@@ -9,7 +9,7 @@ from botocore.config import Config
 logger = logging.getLogger()
 
 BEDROCK = boto3.client('bedrock-runtime', config=Config(retries={'max_attempts': 5, 'mode': 'adaptive'}))
-MODEL_ID = os.environ.get('CHEF_BOT_MODEL_ID', 'amazon.nova-lite-v1:0')
+MODEL_ID = os.environ.get('CHEF_BOT_MODEL_ID', 'apac.amazon.nova-lite-v1:0')
 
 FOOD_CATEGORIES = {
     'hot_cooked': 'hot cooked meals such as rice, curries, biryani and gravies',
@@ -234,9 +234,11 @@ def lambda_handler(event, context):
             messages=[{'role': 'user', 'content': [{'text': _user_message(question, ctx)}]}],
             inferenceConfig={'maxTokens': 800, 'temperature': 0.6})
         result = _extract_tips(response['output']['message']['content'][0]['text'], ctx)
+        result['source'] = 'bedrock'
     except Exception:
         logger.exception('ChefBot Bedrock invocation failed (model=%s); serving tailored fallback', MODEL_ID)
         result = _fallback(ctx, question)
+        result['source'] = 'fallback'
 
     return {'statusCode': 200, 'headers': HEADERS, 'body': json.dumps(result)}
 

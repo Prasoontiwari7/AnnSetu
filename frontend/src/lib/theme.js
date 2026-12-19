@@ -11,10 +11,7 @@ export function getStoredTheme() {
 }
 
 export function getInitialTheme() {
-  return (
-    getStoredTheme() ||
-    (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-  )
+  return getStoredTheme() || 'light'
 }
 
 export function applyTheme(theme) {

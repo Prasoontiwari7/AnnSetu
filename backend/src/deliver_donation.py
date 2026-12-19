@@ -23,24 +23,25 @@ def lambda_handler(event, context):
     if not donation_id:
         return error("MISSING_ID", "donationId is required", 400)
 
+    now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
     try:
         TABLE.update_item(
             Key={'donationId': donation_id},
-            UpdateExpression='SET #status = :delivered',
-            ExpressionAttributeNames={'#status': 'status'},
+            UpdateExpression='SET #s = :delivered, delivered_at = :now, updatedAt = :now',
+            ExpressionAttributeNames={'#s': 'status'},
             ExpressionAttributeValues={
                 ':delivered': 'DELIVERED',
                 ':claimed': 'CLAIMED',
                 ':uid': user_id,
+                ':now': now_iso,
             },
-            ConditionExpression='#status = :claimed AND claimed_by_id = :uid',
+            ConditionExpression='#s = :claimed AND claimed_by_id = :uid',
         )
     except ClientError as err:
         if err.response['Error']['Code'] == 'ConditionalCheckFailedException':
             return error("NOT_CLAIMED", 'Donation is not CLAIMED by you', 409)
         raise
-
-    now_iso = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
     item = {}
     try:
