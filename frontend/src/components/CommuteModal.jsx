@@ -172,7 +172,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
     }
   }, [sharingLive, donation, isClaimant])
 
-  // Inject global live-pulse keyframes if not already present
+  // Inject global live-pulse keyframes + dark map tile filter if not already present
   useEffect(() => {
     const already = document.querySelector('style[data-live-pulse]')
     if (already) return
@@ -183,6 +183,9 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         0% { transform: scale(0.55); opacity: 0.9; }
         70% { transform: scale(1.35); opacity: 0; }
         100% { transform: scale(1.35); opacity: 0; }
+      }
+      .commute-map-container .leaflet-tile-pane {
+        filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
       }
     `
     document.head.appendChild(style)
@@ -204,9 +207,8 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         zoomControl: true,
         attributionControl: true,
       })
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-        attribution: '© OpenStreetMap © CARTO',
-        subdomains: 'abcd',
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors',
         maxZoom: 19,
       }).addTo(mapRef.current)
       layerGroupRef.current = L.layerGroup().addTo(mapRef.current)
@@ -473,6 +475,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         <div className="route-map-card">
           <div
             ref={mapContainerRef}
+            className="commute-map-container"
             style={{ width: '100%', height: '240px', borderRadius: '10px', zIndex: 1 }}
             aria-label={`Route map showing ${route.distanceKm} km commute`}
           />
