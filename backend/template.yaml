@@ -422,6 +422,7 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: chefbot.lambda_handler
+      Timeout: 25
       Environment:
         Variables:
           CHEF_BOT_MODEL_ID: 'apac.amazon.nova-lite-v1:0'

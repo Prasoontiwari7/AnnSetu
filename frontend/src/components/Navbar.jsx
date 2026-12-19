@@ -205,13 +205,6 @@ export default function Navbar() {
           >
             {session ? (
               <>
-                <Link
-                  to="/dashboard"
-                  aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
-                  onClick={() => setMenuOpen(false)}
-                >
-                  Dashboard
-                </Link>
                 {(session.user?.role === 'donor' || session.user?.role === 'restaurant') && (
                   <Link
                     to="/donate"
@@ -221,6 +214,16 @@ export default function Navbar() {
                     Donate food
                   </Link>
                 )}
+                <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
+                  How it works
+                </a>
+                <Link
+                  to="/dashboard"
+                  aria-current={location.pathname === '/dashboard' ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Dashboard
+                </Link>
               </>
             ) : (
               <>
@@ -253,11 +256,11 @@ export default function Navbar() {
                 >
                   Volunteers
                 </Link>
+                <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
+                  How it works
+                </a>
               </>
             )}
-            <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
-              How it works
-            </a>
 
             {!session && (
               <div className="nav-auth-mobile">
