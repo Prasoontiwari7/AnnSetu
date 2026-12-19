@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 import boto3
 from botocore.exceptions import ClientError
-
+from decimal import Decimal
 from common import ok, error, get_caller, decimal_default
 
 TABLE = boto3.resource('dynamodb').Table(os.environ['TABLE_NAME'])
@@ -63,8 +63,8 @@ def lambda_handler(event, context):
         Key={'donationId': donation_id},
         UpdateExpression='SET liveLat = :lat, liveLng = :lng, liveUpdatedAt = :ts',
         ExpressionAttributeValues={
-            ':lat': lat_f,
-            ':lng': lng_f,
+            ':lat': Decimal(str(lat_f)),
+            ':lng': Decimal(str(lng_f)),
             ':ts': now_iso,
         },
     )

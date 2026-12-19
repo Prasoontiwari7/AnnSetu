@@ -24,7 +24,8 @@ const FILTERS = [
 ]
 
 function normalizeFilter(param) {
-  const upper = (param || '').toUpperCase()
+  if (!param) return 'ALL'
+  const upper = param.toUpperCase()
   return FILTERS.some((f) => f.value === upper) ? upper : 'OPEN'
 }
 
@@ -102,7 +103,7 @@ export default function Donations() {
     setError('')
     try {
       await claimDonation(item.donationId)
-      refreshList()
+      setFilter('CLAIMED')
     } catch (err) {
       if (err.status === 401) openSignInModal()
       setError(err.message || 'Could not claim donation.')
@@ -116,7 +117,7 @@ export default function Donations() {
     setError('')
     try {
       await deliverDonation(item.donationId)
-      refreshList()
+      setFilter('DELIVERED')
     } catch (err) {
       if (err.status === 401) openSignInModal()
       setError(err.message || 'Could not mark donation as delivered.')

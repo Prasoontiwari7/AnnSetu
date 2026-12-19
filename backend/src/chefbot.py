@@ -22,38 +22,194 @@ TONES = {
     'detailed': 'a detailed step-by-step checklist of 4 to 6 short, concrete steps',
 }
 
-QUESTION_TOPICS = (
-    (('buffet', 'party', 'event', 'crowd', 'guest'),
-     'For buffet or party service, keep hot dishes above 60C in chafing dishes or insulated '
-     'urns and cold dishes below 5C, and refill in small batches so no tray sits in the '
-     'danger zone.'),
-    (('waste', 'leftover', 'leftovers'),
-     'To cut waste, plan quantities against the expected headcount, pack unserved food in '
-     'sealed takeaway containers the same evening, and log near-expiry stock for the next '
-     'drive.'),
-    (('dal', 'rice', 'curry', 'biryani', 'pulao', 'gravy', 'sabzi'),
-     'Dal, rice and gravies hold heat and moisture: cool them in shallow covered containers '
-     'under 5cm deep, refrigerate within 2 hours of cooking, and reheat to a rolling boil '
-     'before serving.'),
-    (('chicken', 'meat', 'fish', 'egg', 'eggs', 'keema', 'nonveg'),
-     'Chicken, fish and eggs spoil fastest: keep them below 5C on ice in sealed leak-proof '
-     'containers, packed last and loaded first, and hand them off within 2 hours.'),
-    (('sweet', 'sweets', 'mithai', 'dessert', 'desserts', 'gulab', 'jamun', 'rabri', 'cake', 'halwa'),
-     'Milk-based sweets need the coldest chain: hold them below 10C on ice packs in a closed '
-     'box, never mix fresh-cream trays with long-travel ones, and discard anything left above '
-     '10C for more than 2 hours.'),
-    (('transport', 'travel', 'pickup', 'deliver', 'delivery', 'commute', 'vehicle', 'bike', 'scooter'),
-     'For the pickup leg, share the GPS pin only after the claim is confirmed, pre-chill or '
-     'pre-heat the vehicle, and keep boxes insulated and upright so the temperature chain is '
-     'not broken in transit.'),
-    (('reheat', 'warm', 'reheating', 'microwave'),
-     'Reheat leftovers only once, to at least 75C and steaming all the way through, in shallow '
-     'covered containers, and never reheat food that already spent more than 2 hours in the '
-     'danger zone.'),
-    (('fridge', 'refrigerate', 'refrigerator', 'store', 'storage', 'cool', 'chill', 'ice'),
-     'At the receiving end, chill perishables in the coldest part of the fridge below 5C, '
-     'label every container with its cook time, and use everything within the safe window '
-     'shown on the donation.'),
+INTENTS = (
+    {
+        'keywords': (
+            'chicken', 'meat', 'mutton', 'fish', 'prawn', 'shrimp', 'egg', 'eggs',
+            'keema', 'mince', 'nonveg', 'non-veg',
+        ),
+        'tip': (
+            'Chicken, fish and egg dishes spoil fastest: cook them fully, cool them in shallow '
+            'covered containers within 2 hours, keep them below 5C on ice in sealed leak-proof '
+            'packs, and hand them off first.'
+        ),
+        'waste': (
+            'Count meat portions before cooking and scale the next cook to confirmed headcounts; '
+            'cooked chicken from the day before can be shredded into sandwiches or fillings the '
+            'same day instead of being thrown out.'
+        ),
+        'first': (
+            'Cook the dish fully, then cool it in shallow covered containers under 5cm and '
+            'refrigerate below 5C within 2 hours.'
+        ),
+        'noun': 'sealed meal-size packs',
+        'last': (
+            'Load the meat packs last, deliver them first, and confirm the handoff with a photo '
+            'or message.'
+        ),
+    },
+    {
+        'keywords': (
+            'dal', 'daal', 'rice', 'chawal', 'pulao', 'biryani', 'khichdi', 'curry', 'curries',
+            'gravy', 'gravies', 'sabzi', 'sambar', 'rasam', 'upma', 'poha',
+        ),
+        'tip': (
+            'Dal, rice and gravies hold heat and moisture: cool them in shallow covered '
+            'containers under 5cm deep, refrigerate within 2 hours of cooking, and reheat to a '
+            'rolling boil before serving.'
+        ),
+        'waste': (
+            'Cook rice and dal to the volunteer headcount rather than the pot size, and fold '
+            'yesterday\'s cooked staples into new dishes the same evening instead of discarding '
+            'them.'
+        ),
+        'first': (
+            'Cool dal and rice in shallow covered containers under 5cm and refrigerate below 5C '
+            'within 2 hours of cooking.'
+        ),
+        'noun': 'labelled meal-size boxes',
+        'last': (
+            'Reheat to a rolling boil at the pickup point and serve within the safe window shown '
+            'on the donation.'
+        ),
+    },
+    {
+        'keywords': (
+            'sweet', 'sweets', 'mithai', 'gulab', 'jamun', 'rabri', 'rasgulla', 'kheer', 'halwa',
+            'cake', 'pudding', 'dessert', 'desserts', 'paneer', 'cream', 'dairy',
+        ),
+        'tip': (
+            'Milk-based sweets like gulab jamun, rabri and paneer need the coldest chain: hold '
+            'them below 10C on ice packs in a closed cooler, never mix fresh-cream trays with '
+            'long-travel ones, and discard anything left above 10C for more than 2 hours.'
+        ),
+        'waste': (
+            'Track sweets by tray and hand out the fastest-spoling trays first; day-old mithai '
+            'can be crumbled into halwa or kheer bases the same evening rather than wasted.'
+        ),
+        'first': (
+            'Pack the sweets in a closed cooler on ice packs and keep everything below 10C.'
+        ),
+        'noun': 'sealed trays',
+        'last': (
+            'Deliver within 2 hours, refrigerate on arrival, and thaw any frozen items in the '
+            'fridge rather than on the counter.'
+        ),
+    },
+    {
+        'keywords': ('buffet', 'party', 'event', 'crowd', 'guest', 'guests', 'function', 'catering'),
+        'tip': (
+            'For buffets and party service, keep hot dishes above 60C in chafing dishes or '
+            'insulated urns and cold dishes below 5C, and refill in small batches so no tray '
+            'sits in the danger zone.'
+        ),
+        'waste': (
+            'Plan buffet quantities against confirmed guest headcounts, serve family-style, and '
+            'pack untouched food for takeaway the same evening so surplus leaves packed instead '
+            'of discarded.'
+        ),
+        'first': (
+            'Set out hot dishes above 60C and cold dishes below 5C, refreshing in small batches '
+            'through service.'
+        ),
+        'noun': 'chafing-dish batches',
+        'last': (
+            'Pack untouched food for takeaway when service ends and log what was left for the '
+            'next drive.'
+        ),
+    },
+    {
+        'keywords': ('reheat', 'reheating', 'warm', 'warming', 'microwave'),
+        'tip': (
+            'Reheat leftovers only once, to at least 75C and steaming all the way through, in '
+            'shallow covered containers, and never reheat food that already spent more than 2 '
+            'hours in the danger zone.'
+        ),
+        'waste': (
+            'Reheat only what will be eaten at the next meal and keep the rest chilled; freeze '
+            'food in single-meal packs so nothing is thawed, wasted and thawed again.'
+        ),
+        'first': (
+            'Reheat in shallow covered containers, stirring halfway so the dish heats evenly.'
+        ),
+        'noun': 'single-meal covered containers',
+        'last': (
+            'Serve immediately and discard anything that was left out for more than 2 hours.'
+        ),
+    },
+    {
+        'keywords': (
+            'transport', 'transporting', 'travel', 'pickup', 'deliver', 'delivery', 'delivering',
+            'commute', 'vehicle', 'car', 'bike', 'scooter', 'truck', 'auto',
+        ),
+        'tip': (
+            'For the pickup leg, share the GPS pin only after the claim is confirmed, pre-chill '
+            'or pre-heat the vehicle, and keep boxes insulated and upright so the temperature '
+            'chain is not broken in transit.'
+        ),
+        'waste': (
+            'Cluster nearby pickups into a single run so food travels fresh with fewer trips, and '
+            'return untouched surplus to the donor the same day instead of storing it a second '
+            'night.'
+        ),
+        'first': (
+            'Confirm the claim, then share the pickup pin and contact number with the volunteer.'
+        ),
+        'noun': 'upright insulated boxes',
+        'last': (
+            'Take the shortest route, hand off quickly, and confirm delivery with a photo or '
+            'message.'
+        ),
+    },
+    {
+        'keywords': (
+            'waste', 'wastage', 'zero waste', 'leftover', 'leftovers', 'discard', 'surplus',
+            'thrown',
+        ),
+        'tip': (
+            'To cut food waste, plan quantities against the expected headcount, cook or buy only '
+            'what will be served, and pack unserved food in sealed takeaway containers the same '
+            'evening.'
+        ),
+        'waste': (
+            'Keep a simple surplus log each drive: what was posted, claimed and left, and use it '
+            'to scale the next quantity, routing near-expiry stock to community kitchens before '
+            'its date passes.'
+        ),
+        'first': (
+            'Count guests or volunteers before cooking and scale the quantities to match.'
+        ),
+        'noun': 'takeaway packs',
+        'last': (
+            'Log what was leftover and fold it into the next drive\'s plan so nothing is '
+            'discarded.'
+        ),
+    },
+    {
+        'keywords': (
+            'fridge', 'refrigerator', 'freezer', 'storage', 'store', 'storing', 'cool',
+            'chilling', 'chill', 'ice', 'refrigerate', 'refrigeration',
+        ),
+        'tip': (
+            'At the receiving end, chill perishables in the coldest part of the fridge below 5C, '
+            'label every container with its cook time, and use everything within the safe window '
+            'shown on the donation.'
+        ),
+        'waste': (
+            'Store donations first-in, first-out by cook time so the oldest food is used first, '
+            'and freeze portion-sized packs the same day if they cannot be used within their safe '
+            'window.'
+        ),
+        'first': (
+            'Chill perishables in the coldest part of the fridge below 5C within 2 hours of '
+            'arrival.'
+        ),
+        'noun': 'date-stamped containers',
+        'last': (
+            'Use the oldest food first and freeze portion-sized packs the same day if they cannot '
+            'be used in time.'
+        ),
+    },
 )
 
 DEFAULT_QUESTION = (

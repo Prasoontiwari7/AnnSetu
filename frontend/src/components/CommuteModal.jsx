@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatFoodType, listDonations, updateDonationLocation } from '../lib/api.js'
+import { getStoredSession, subscribeAuth } from '../lib/auth.js'
 import { closeModal } from '../lib/dialog.js'
 import {
   calculateCommuteRoute,
@@ -18,6 +19,11 @@ const TRAVEL_MODES = [
   { value: 'Walking', label: 'Walk' },
 ]
 
+function isSamePosition(a, b) {
+  if (!a || !b) return false
+  return Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6
+}
+
 function buildSvgPath(polyline) {
   if (!polyline || polyline.length < 2) return null
   const lngs = polyline.map((p) => p[0])
@@ -29,7 +35,7 @@ function buildSvgPath(polyline) {
   const spanLng = Math.max(0.002, maxLng - minLng)
   const spanLat = Math.max(0.002, maxLat - minLat)
 
-  const pad = 28
+  const pad = 36
   const w = 520
   const h = 190
   const toPoint = ([lng, lat]) => {
@@ -62,6 +68,17 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   const [liveMarkerPos, setLiveMarkerPos] = useState(null)
   const [liveError, setLiveError] = useState('')
 
+  const [session, setSession] = useState(getStoredSession)
+
+  useEffect(() => subscribeAuth(setSession), [])
+
+  const isClaimant = Boolean(
+    donation?.status === 'CLAIMED' &&
+      session?.user?.sub &&
+      donation.claimed_by_id &&
+      session.user.sub === donation.claimed_by_id
+  )
+
   // Initialize destination end from the donation whenever modal opens for a donation
   useEffect(() => {
     if (!donation) return
@@ -91,6 +108,11 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   // Recalculate commute route whenever both ends + travel mode are ready
   useEffect(() => {
     if (!originPos || !destPos) return
+    if (isSamePosition(originPos, destPos)) {
+      setRoute(null)
+      setError('')
+      return
+    }
     let cancelled = false
     setBusy(true)
     setError('')
@@ -139,7 +161,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
 
   // Share live location when toggle is on: watchPosition throttled to ~12s
   useEffect(() => {
-    if (!sharingLive || !donation) return
+    if (!sharingLive || !donation || !isClaimant) return
     let lastSend = 0
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
@@ -169,7 +191,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
     return () => {
       if (watchId) navigator.geolocation.clearWatch(watchId)
     }
-  }, [sharingLive, donation])
+  }, [sharingLive, donation, isClaimant])
 
   // Inject global live-pulse keyframes if not already present
   useEffect(() => {
@@ -254,6 +276,8 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
   }
 
   const svgData = route ? buildSvgPath(route.polyline) : null
+  const samePlace = isSamePosition(originPos, destPos)
+  const zeroDistance = Boolean(route) && Number(route.distanceKm) === 0
   const label = donation ? donation.title || formatFoodType(donation.food_type) : ''
   const travelLabel = TRAVEL_MODES.find((m) => m.value === travelMode)?.label || travelMode
 
@@ -369,7 +393,13 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         </div>
       )}
 
-      {route && svgData && (
+      {samePlace || zeroDistance ? (
+        <div className="route-same-hint" role="status">
+          Origin and destination are the same — enter a different start location to see the route
+        </div>
+      ) : null}
+
+      {!samePlace && !zeroDistance && route && svgData && (
         <div className="route-map-card">
           <svg
             viewBox={`0 0 ${svgData.w} ${svgData.h}`}
@@ -388,14 +418,30 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
               className="route-line"
               d={svgData.d}
               fill="none"
-              strokeWidth="4"
+              strokeWidth="5"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
-            <circle className="route-start" cx={svgData.start[0]} cy={svgData.start[1]} r="7" />
-            <circle className="route-start-core" cx={svgData.start[0]} cy={svgData.start[1]} r="3" />
-            <circle className="route-end" cx={svgData.end[0]} cy={svgData.end[1]} r="8" />
-            <circle className="route-end-core" cx={svgData.end[0]} cy={svgData.end[1]} r="3.2" />
+            <circle className="route-start" cx={svgData.start[0]} cy={svgData.start[1]} r="8" />
+            <circle className="route-start-core" cx={svgData.start[0]} cy={svgData.start[1]} r="3.5" />
+            <text
+              className="route-pin-label"
+              x={svgData.start[0]}
+              y={svgData.start[1] - 14}
+              textAnchor="middle"
+            >
+              You
+            </text>
+            <circle className="route-end" cx={svgData.end[0]} cy={svgData.end[1]} r="9" />
+            <circle className="route-end-core" cx={svgData.end[0]} cy={svgData.end[1]} r="4" />
+            <text
+              className="route-pin-label"
+              x={svgData.end[0]}
+              y={svgData.end[1] - 16}
+              textAnchor="middle"
+            >
+              Pickup
+            </text>
             {liveMarkerPos && (
               <circle
                 className="route-live-marker"
@@ -423,34 +469,45 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         </div>
       )}
 
-      <div className="live-sharing-row" style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-        <button
-          type="button"
-          className={sharingLive ? 'pill-btn is-coral' : 'pill-btn-outline'}
-          onClick={() => {
-            if (!navigator.geolocation) {
-              setLiveError('Geolocation not supported in this browser.')
-              return
-            }
-            setSharingLive(!sharingLive)
-          }}
+      {isClaimant ? (
+        <div
+          className="live-sharing-row"
+          style={{ marginTop: '12px', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}
         >
-          <span
-            style={{
-              display: 'inline-block',
-              width: 8,
-              height: 8,
-              borderRadius: '50%',
-              background: sharingLive ? '#2e7d32' : '#888',
-              marginRight: 6,
-              animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none',
+          <button
+            type="button"
+            className={sharingLive ? 'pill-btn is-coral' : 'pill-btn-outline'}
+            onClick={() => {
+              if (!navigator.geolocation) {
+                setLiveError('Geolocation not supported in this browser.')
+                return
+              }
+              setSharingLive(!sharingLive)
             }}
-            aria-hidden="true"
-          />
-          {sharingLive ? 'Stop sharing live location' : 'Share live location'}
-        </button>
-        {liveError && <span className="error-banner" style={{ margin: 0 }}>{liveError}</span>}
-      </div>
+          >
+            <span
+              style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: sharingLive ? '#2e7d32' : '#888',
+                marginRight: 6,
+                animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none',
+              }}
+              aria-hidden="true"
+            />
+            {sharingLive ? 'Stop sharing live location' : 'Share live location'}
+          </button>
+          {liveError && <span className="error-banner" style={{ margin: 0 }}>{liveError}</span>}
+        </div>
+      ) : donation && donation.status === 'OPEN' ? (
+        <div className="live-share-hint">Claim this donation to share live location</div>
+      ) : donation && donation.status === 'CLAIMED' ? (
+        <div className="live-share-hint">
+          Live tracking is active for the volunteer who claimed this donation.
+        </div>
+      ) : null}
 
       {liveUpdatedAt !== null && typeof liveUpdatedAt === 'number' && (
         <div style={{ marginTop: '8px', fontSize: '11px', color: 'var(--muted)' }}>
