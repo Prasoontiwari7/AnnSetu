@@ -97,3 +97,50 @@ export function extractCoordsFromText(text) {
   if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null
   return [lng, lat]
 }
+
+export function formatAreaLabel(location) {
+  if (!location) return '—'
+  const original = String(location).trim()
+  if (!original) return '—'
+
+  let text = original
+  const pairs = []
+  const collect = (lat, lng) => {
+    const pair = [Number(lat), Number(lng)]
+    if (
+      !Number.isNaN(pair[0]) &&
+      !Number.isNaN(pair[1]) &&
+      Math.abs(pair[0]) <= 90 &&
+      Math.abs(pair[1]) <= 180
+    ) {
+      pairs.push(pair)
+    }
+  }
+
+  text = text.replace(/\(\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\)/g, (_m, lat, lng) => {
+    collect(lat, lng)
+    return ' '
+  })
+
+  text = text.replace(
+    /(^|\s)(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)(?=\s|$)/g,
+    (_m, pre, lat, lng) => {
+      collect(lat, lng)
+      return pre
+    }
+  )
+
+  if (!pairs.length) return original
+
+  const label = text.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()
+
+  const unique = []
+  for (const pair of pairs) {
+    if (!unique.some((q) => Math.abs(q[0] - pair[0]) < 1e-4 && Math.abs(q[1] - pair[1]) < 1e-4)) {
+      unique.push(pair)
+    }
+  }
+
+  const coordText = unique.map(([lat, lng]) => `${lat.toFixed(4)}, ${lng.toFixed(4)}`).join(' · ')
+  return label ? `${label} (${coordText})` : coordText
+}

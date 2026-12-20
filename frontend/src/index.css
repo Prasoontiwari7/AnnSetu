@@ -52,6 +52,10 @@
   --seg-empty: #eae2d7;
   --fill-mid: #8c6e54;
 
+  --urgent-low: #2e7d4f;
+  --urgent-mid: #b97c14;
+  --accent-strong: #c1402a;
+
   --open-pill-bg: #f5ede2;
   --open-pill-fg: #7c5633;
   --claimed-pill-bg: #e8f1f5;
@@ -109,6 +113,10 @@
   --seg-empty: #3d342e;
   --fill-mid: #a98f74;
 
+  --urgent-low: #5ecb8f;
+  --urgent-mid: #e3b45c;
+  --accent-strong: #ff9d88;
+
   --open-pill-bg: #3a2e20;
   --open-pill-fg: #e8c9a0;
   --claimed-pill-bg: #22313a;
@@ -141,7 +149,7 @@ body {
 }
 
 ::selection {
-  background: rgba(232, 85, 58, 0.18);
+  background: var(--coral-tint);
   color: var(--ink);
 }
 

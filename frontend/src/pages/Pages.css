@@ -1,7 +1,8 @@
 .page-shell {
-  width: min(1280px, calc(100% - 80px));
+  width: 100%;
+  max-width: 1248px;
   margin-inline: auto;
-  padding: 52px 0 72px;
+  padding: 96px 24px 64px;
   min-height: calc(100vh - 180px);
 }
 
@@ -466,7 +467,7 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--coral);
+  color: var(--accent-strong);
 }
 
 .toolbar-row {
@@ -512,73 +513,87 @@
   color: var(--pill-fg);
 }
 
-.table-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 22px;
-  overflow: hidden;
-  box-shadow: var(--shadow-soft);
-}
-
-.donations-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.donations-table th {
-  text-align: left;
-  padding: 16px 20px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.empty-state {
+  padding: 44px 24px;
+  text-align: center;
   color: var(--muted);
-  background: var(--surface-sunken);
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.donations-table td {
-  padding: 18px 20px;
   font-size: 14px;
+}
+
+.empty-state h3 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
-  border-bottom: 1px solid var(--border-soft);
-  vertical-align: middle;
 }
 
-.donations-table tbody tr {
-  transition: background-color 0.12s ease;
+.empty-state p {
+  margin: 0 auto;
+  max-width: 34rem;
+  line-height: 1.55;
 }
 
-.donations-table tbody tr:hover {
-  background: var(--surface-sunken);
+.empty-state-icon {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 14px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--muted);
 }
 
-.donations-table tr:last-child td {
-  border-bottom: 0;
-}
-
-.food-cell {
+.empty-state-actions {
   display: flex;
+  justify-content: center;
+  margin-top: 16px;
+}
+
+.form-alert {
+  margin-bottom: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.form-alert.is-error {
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: var(--danger-fg);
+}
+
+.btn-secondary {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--input-border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
   font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.thumb-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
-  flex: none;
+.btn-secondary:hover {
+  border-color: var(--ink);
+  background: var(--surface-subtle);
 }
 
-.food-thumb {
-  display: block;
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid var(--border);
+.pill-btn.is-coral {
+  background: var(--coral);
+  color: var(--on-coral);
+}
+
+.pill-btn.is-coral:hover:not(:disabled) {
+  background: var(--coral-dark);
 }
 
 .compact-urgency {
@@ -678,17 +693,6 @@
   color: var(--muted);
 }
 
-.mobile-cards {
-  display: none;
-}
-
-.empty-state {
-  padding: 44px 24px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 14px;
-}
-
 .empty-state .auth-button-row {
   justify-content: center;
   margin-top: 4px;
@@ -715,6 +719,21 @@
   border-radius: 12px;
 }
 
+.photo-dialog-inner {
+  display: grid;
+  gap: 12px;
+}
+
+.photo-dialog-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 @media (max-width: 900px) {
   .donate-layout {
     grid-template-columns: 1fr;
@@ -727,8 +746,7 @@
 
 @media (max-width: 767px) {
   .page-shell {
-    width: calc(100% - 32px);
-    padding: 36px 0 56px;
+    padding: 36px 16px 56px;
   }
 
   .page-title {
@@ -737,38 +755,5 @@
 
   .form-row-2 {
     grid-template-columns: 1fr;
-  }
-
-  .table-card {
-    display: none;
-  }
-
-  .mobile-cards {
-    display: grid;
-    gap: 12px;
-  }
-
-  .mobile-donation-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 18px;
-    padding: 18px;
-    display: grid;
-    gap: 12px;
-  }
-
-  .mobile-card-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .mobile-card-meta {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    font-size: 13px;
-    color: var(--muted);
   }
 }

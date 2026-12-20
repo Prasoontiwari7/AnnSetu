@@ -1,7 +1,8 @@
 .home-band {
-  width: min(1280px, calc(100% - 80px));
+  width: 100%;
+  max-width: 1248px;
   margin-inline: auto;
-  padding: 12px 0 72px;
+  padding: 12px 24px 72px;
 }
 
 .metrics-strip {
@@ -304,7 +305,7 @@
 .role-num {
   font-size: 12px;
   font-weight: 700;
-  color: var(--coral);
+  color: var(--accent-strong);
   font-variant-numeric: tabular-nums;
 }
 
@@ -408,7 +409,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--coral-tint);
-  color: var(--coral-dark);
+  color: var(--accent-strong);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -450,69 +451,6 @@
   color: var(--muted);
 }
 
-.rescues-section {
-  padding: 8px 0 64px;
-}
-
-.rescues-feed {
-  padding: 8px 24px;
-  display: grid;
-}
-
-.rescue-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-
-.rescue-item:last-child {
-  border-bottom: 0;
-}
-
-.rescue-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex: none;
-  background: var(--muted);
-}
-
-.rescue-dot.is-open {
-  background: var(--coral);
-}
-
-.rescue-dot.is-claimed {
-  background: var(--fill-mid);
-}
-
-.rescue-dot.is-delivered {
-  background: var(--claimed-pill-fg);
-}
-
-.rescue-dot.is-cancelled {
-  background: var(--input-border);
-}
-
-.rescue-body {
-  flex: 1;
-  min-width: 0;
-}
-
-.rescue-text {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ink);
-  line-height: 1.4;
-}
-
-.rescue-meta {
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
 @media (max-width: 960px) {
   .metrics-strip,
   .network-grid,
@@ -533,8 +471,7 @@
 
 @media (max-width: 767px) {
   .home-band {
-    width: calc(100% - 32px);
-    padding: 8px 0 48px;
+    padding: 8px 16px 48px;
   }
 
   .metrics-strip {
@@ -563,22 +500,7 @@
     font-size: 24px;
   }
 
-  .surplus-section,
-  .rescues-section {
+  .surplus-section {
     padding: 4px 0 40px;
-  }
-
-  .rescues-feed {
-    padding: 4px 16px;
-  }
-
-  .rescue-item {
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .rescue-item .status-pill {
-    margin-left: 22px;
   }
 }

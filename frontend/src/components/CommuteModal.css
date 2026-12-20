@@ -250,6 +250,21 @@
   color: var(--muted);
 }
 
+.live-share-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted);
+  margin-right: 6px;
+}
+
+.live-share-dot.is-live {
+  background: var(--urgent-low);
+  animation: annsetu-live-pulse 1.8s ease-out infinite;
+}
+
 @media (max-width: 560px) {
   .commute-dialog {
     padding: 22px 18px;

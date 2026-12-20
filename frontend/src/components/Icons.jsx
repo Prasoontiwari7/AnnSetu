@@ -185,3 +185,22 @@ export function RefreshIcon({ size = 15 }) {
     </svg>
   )
 }
+
+export function InboxIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M5 13.5V6.5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M5 13.5h4l1.6 2.6h2.8l1.6-2.6h4v4a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-4Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}

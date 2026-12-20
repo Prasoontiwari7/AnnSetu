@@ -188,7 +188,7 @@ export default function Donate() {
   return (
     <div className="hero-page">
       <Navbar />
-      <main className="page-shell" style={{ paddingTop: '72px' }}>
+      <main className="page-shell">
         <h1 className="page-title">Donate surplus food</h1>
         <p className="page-sub">
           Post edible surplus food in under a minute. Urgency, safe expiry, and pickup GPS are

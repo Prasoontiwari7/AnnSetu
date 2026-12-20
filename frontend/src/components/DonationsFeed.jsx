@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import CommuteModal from './CommuteModal.jsx'
-import { RefreshIcon, RouteIcon } from './Icons.jsx'
-import { CompactUrgency } from './UrgencyBar.jsx'
+import { InboxIcon, RefreshIcon, RouteIcon } from './Icons.jsx'
+import { UrgencyMeter } from './UrgencyBar.jsx'
 import {
   cancelDonation,
   claimDonation,
@@ -13,6 +13,8 @@ import {
   releaseDonation,
 } from '../lib/api.js'
 import { getStoredSession, openSignInModal, subscribeAuth } from '../lib/auth.js'
+import { formatAreaLabel } from '../lib/location.js'
+import './DonationsFeed.css'
 
 const FILTERS = [
   { value: 'ALL', label: 'All' },
@@ -105,6 +107,7 @@ export default function DonationsFeed({
   hidePostButton = false,
   scope = 'all',
   onDataChange,
+  refreshToken = 0,
 }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [localFilter, setLocalFilter] = useState(defaultStatus)
@@ -126,6 +129,10 @@ export default function DonationsFeed({
   const [commuteTarget, setCommuteTarget] = useState(null)
 
   useEffect(() => subscribeAuth(setSession), [])
+
+  useEffect(() => {
+    if (session) setLoading(true)
+  }, [refreshToken, session])
 
   const fetchStatus = scope === 'assigned' ? 'CLAIMED' : filter
 
@@ -152,7 +159,7 @@ export default function DonationsFeed({
     return () => {
       cancelled = true
     }
-  }, [fetchStatus, reloadTick, session, onDataChange])
+  }, [fetchStatus, reloadTick, session, onDataChange, refreshToken])
 
   function setFilter(nextFilter) {
     if (session) setLoading(true)
@@ -274,9 +281,47 @@ export default function DonationsFeed({
     )
   }, [items, scope, currentUserId, filter])
 
+  function emptyStateContent() {
+    if (scope === 'assigned') {
+      return {
+        title: 'No assigned pickups right now',
+        message: 'Claim an open donation from the feed below to start a pickup.',
+      }
+    }
+    if (filter === 'OPEN') {
+      return isClaimerRole
+        ? {
+            title: 'Nothing open right now',
+            message: 'All posted surplus has been claimed. Check back soon for new pickups.',
+          }
+        : {
+            title: 'Nothing open right now',
+            message: 'All posted surplus has been claimed. Check back soon, or post a donation.',
+          }
+    }
+    if (filter === 'CLAIMED') {
+      return {
+        title: 'No claimed listings yet',
+        message: isClaimerRole
+          ? 'Donations you claim will appear here with pickup actions.'
+          : 'Listings claimed by an NGO or volunteer will appear here.',
+      }
+    }
+    if (filter === 'DELIVERED') {
+      return {
+        title: 'No delivered donations yet',
+        message: 'Completed handoffs will show up here once volunteers confirm delivery.',
+      }
+    }
+    return {
+      title: 'No donations right now',
+      message: 'New listings appear here as soon as they are posted on AnnSetu.',
+    }
+  }
+
   return (
     <>
-      <div className="toolbar-row">
+      <div className="feed-toolbar">
         {scope !== 'assigned' ? (
           <div className="filter-row" role="group" aria-label="Filter donations by status">
             {FILTERS.map((f) => (
@@ -292,7 +337,7 @@ export default function DonationsFeed({
             ))}
           </div>
         ) : (
-          <div />
+          <span className="feed-toolbar-note">Pickups assigned to you</span>
         )}
 
         <div className="toolbar-actions">
@@ -314,13 +359,16 @@ export default function DonationsFeed({
       </div>
 
       {error && (
-        <div className="form-alert is-error" role="alert" style={{ marginBottom: 20 }}>
+        <div className="form-alert is-error" role="alert">
           {error}
         </div>
       )}
 
       {!session ? (
         <div className="card-surface empty-state">
+          <div className="empty-state-icon" aria-hidden="true">
+            <InboxIcon size={22} />
+          </div>
           <h3>Sign in to view donations</h3>
           <p>
             Listings are visible to signed-in donors, NGOs, and volunteers on the AnnSetu
@@ -333,23 +381,20 @@ export default function DonationsFeed({
           </div>
         </div>
       ) : loading ? (
-        <div className="card-surface empty-state">Loading donations...</div>
+        <div className="card-surface empty-state" role="status">
+          <div className="empty-state-icon" aria-hidden="true">
+            <InboxIcon size={22} />
+          </div>
+          <h3>Loading donations…</h3>
+          <p>Fetching the latest listings from AnnSetu.</p>
+        </div>
       ) : visibleItems.length === 0 ? (
         <div className="card-surface empty-state">
-          <h3>
-            {scope === 'assigned'
-              ? 'No assigned pickups right now'
-              : `No ${filter === 'ALL' ? '' : filter.toLowerCase() + ' '}donations right now`}
-          </h3>
-          <p>
-            {scope === 'assigned'
-              ? 'Claim an open donation below to start a pickup.'
-              : filter === 'OPEN'
-                ? isClaimerRole
-                  ? 'All posted surplus has been claimed. Check back soon for new pickups.'
-                  : 'All posted surplus has been claimed. Check back soon or post a donation.'
-                : 'Switch tabs or refresh to see the latest updates.'}
-          </p>
+          <div className="empty-state-icon" aria-hidden="true">
+            <InboxIcon size={22} />
+          </div>
+          <h3>{emptyStateContent().title}</h3>
+          <p>{emptyStateContent().message}</p>
           {showPostButton && (
             <div className="empty-state-actions">
               <Link to="/donate" className="pill-btn">
@@ -369,13 +414,15 @@ export default function DonationsFeed({
 
             return (
               <article key={item.donationId} className="donation-card">
-                <div className="donation-card-head">
-                  <div>
-                    <div className="donation-food-type">{formatFoodType(item.food_type)}</div>
+                <header className="donation-card-head">
+                  <div className="donation-card-id">
+                    <span className="donation-food-type">
+                      {formatFoodType(item.food_type)}
+                    </span>
                     <h3 className="donation-title">{label}</h3>
                   </div>
                   {renderStatusBadge(item.status)}
-                </div>
+                </header>
 
                 {item.image_url && (
                   <button
@@ -395,7 +442,7 @@ export default function DonationsFeed({
                   </div>
                   <div>
                     <dt>Area</dt>
-                    <dd>{item.location || '—'}</dd>
+                    <dd>{formatAreaLabel(item.location)}</dd>
                   </div>
                   <div>
                     <dt>Cooked</dt>
@@ -410,74 +457,84 @@ export default function DonationsFeed({
                 </dl>
 
                 {item.status !== 'OPEN' && claimedByEmail && (
-                  <div className="donation-claimed-by" style={{ fontSize: '0.85rem', marginBottom: 8 }}>
-                    <strong>{item.status === 'DELIVERED' ? 'Delivered by:' : 'Claimed by:'}</strong>{' '}
-                    {isClaimedByMe ? `You (${claimedByEmail})` : claimedByEmail}
+                  <div
+                    className={`donation-callout${item.status === 'DELIVERED' ? ' is-delivered' : ''}`}
+                  >
+                    <span className="callout-dot" aria-hidden="true" />
+                    <span>
+                      <strong>
+                        {item.status === 'DELIVERED' ? 'Delivered by' : 'Claimed by'}:
+                      </strong>{' '}
+                      {isClaimedByMe ? `You (${claimedByEmail})` : claimedByEmail}
+                    </span>
                   </div>
                 )}
 
-                <CompactUrgency score={item.urgency_score} />
+                <UrgencyMeter score={item.urgency_score} />
 
-                <div className="donation-card-actions" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginTop: 12 }}>
-                  {item.status === 'OPEN' && isClaimerRole && (
-                    <button
-                      type="button"
-                      className="action-btn"
-                      disabled={busy}
-                      onClick={() => handleClaim(item)}
-                    >
-                      {busy ? 'Claiming…' : 'Claim'}
-                    </button>
-                  )}
-
-                  {item.status === 'OPEN' && isDonor && (
-                    <button
-                      type="button"
-                      className="pill-btn-outline"
-                      disabled={busy}
-                      onClick={() => handleCancel(item)}
-                    >
-                      {busy ? 'Cancelling…' : 'Cancel'}
-                    </button>
-                  )}
-
-                  {item.status === 'CLAIMED' && isClaimedByMe && (
-                    <>
+                <footer className="donation-card-actions">
+                  <div className="donation-actions-primary">
+                    {item.status === 'OPEN' && isClaimerRole && (
                       <button
                         type="button"
-                        className="action-btn is-coral"
+                        className="action-btn"
                         disabled={busy}
-                        onClick={() => handleDeliver(item)}
+                        onClick={() => handleClaim(item)}
                       >
-                        {busy ? 'Updating…' : 'Mark delivered'}
+                        {busy ? 'Claiming…' : 'Claim'}
                       </button>
+                    )}
+
+                    {item.status === 'CLAIMED' && isClaimedByMe && (
+                      <>
+                        <button
+                          type="button"
+                          className="action-btn is-coral"
+                          disabled={busy}
+                          onClick={() => handleDeliver(item)}
+                        >
+                          {busy ? 'Updating…' : 'Mark delivered'}
+                        </button>
+                        <button
+                          type="button"
+                          className="pill-btn-outline"
+                          disabled={busy}
+                          onClick={() => handleRelease(item)}
+                        >
+                          {busy ? 'Releasing…' : 'Release to pool'}
+                        </button>
+                      </>
+                    )}
+
+                    {item.status === 'CLAIMED' && !isClaimedByMe && (
+                      <span className="status-pill is-claimed">Locked · Already claimed</span>
+                    )}
+                  </div>
+
+                  <div className="donation-actions-secondary">
+                    {item.status === 'OPEN' && isDonor && (
                       <button
                         type="button"
                         className="pill-btn-outline"
                         disabled={busy}
-                        onClick={() => handleRelease(item)}
+                        onClick={() => handleCancel(item)}
                       >
-                        {busy ? 'Releasing…' : 'Release to pool'}
+                        {busy ? 'Cancelling…' : 'Cancel'}
                       </button>
-                    </>
-                  )}
+                    )}
 
-                  {item.status === 'CLAIMED' && !isClaimedByMe && (
-                    <span className="status-pill is-claimed">Locked · Already claimed</span>
-                  )}
-
-                  {item.status !== 'CANCELLED' && (
-                    <button
-                      type="button"
-                      className="pill-btn-outline"
-                      style={{ gap: '5px', padding: '7px 13px' }}
-                      onClick={() => openCommute(item)}
-                    >
-                      <RouteIcon size={14} />
-                      Route
-                    </button>
-                  )}
-                </div>
+                    {item.status !== 'CANCELLED' && (
+                      <button
+                        type="button"
+                        className="pill-btn-outline"
+                        onClick={() => openCommute(item)}
+                      >
+                        <RouteIcon size={14} />
+                        Route
+                      </button>
+                    )}
+                  </div>
+                </footer>
               </article>
             )
           })}

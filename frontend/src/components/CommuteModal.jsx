@@ -172,7 +172,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
     }
   }, [sharingLive, donation, isClaimant])
 
-  // Inject global live-pulse keyframes + dark map tile filter if not already present
+  // Inject global live-pulse keyframes + dark-mode-only map tile filter if not already present
   useEffect(() => {
     const already = document.querySelector('style[data-live-pulse]')
     if (already) return
@@ -184,7 +184,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
         70% { transform: scale(1.35); opacity: 0; }
         100% { transform: scale(1.35); opacity: 0; }
       }
-      .commute-map-container .leaflet-tile-pane {
+      [data-theme='dark'] .commute-map-container .leaflet-tile-pane {
         filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%);
       }
     `
@@ -510,15 +510,7 @@ export default function CommuteModal({ dialogRef, donation, onClose }) {
             }}
           >
             <span
-              style={{
-                display: 'inline-block',
-                width: 8,
-                height: 8,
-                borderRadius: '50%',
-                background: sharingLive ? '#2e7d32' : '#888',
-                marginRight: 6,
-                animation: sharingLive ? 'annsetu-live-pulse 1.8s ease-out infinite' : 'none',
-              }}
+              className={`live-share-dot${sharingLive ? ' is-live' : ''}`}
               aria-hidden="true"
             />
             {sharingLive ? 'Stop sharing live location' : 'Share live location'}
