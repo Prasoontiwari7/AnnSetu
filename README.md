@@ -24,18 +24,6 @@ By the time a phone call is made or a WhatsApp message is forwarded, the window 
 
 ---
 
-## 🎥 See AnnSetu in Action
-
-> *Replace the placeholder paths below with your recorded `.gif` files (e.g., inside `docs/media/`) before final submission.*
-
-| Workflow | Preview |
-| :--- | :--- |
-| **1. Post Surplus Donation**<br>Donor logs food type, safe window, and exact pickup location with instant geocoding. | ![Post Donation GIF](docs/media/01-post-donation.gif) |
-| **2. Role-Based Feed & Instant Claim**<br>Volunteers filter `OPEN`, `CLAIMED`, and `DELIVERED` donations and claim a pickup in one click. | ![Claim Donation GIF](docs/media/02-claim-workflow.gif) |
-| **3. Live Route & GPS Tracking**<br>Interactive Leaflet street map powered by AWS Location Service routes + live pulsing volunteer pin. | ![Live Tracking GIF](docs/media/03-live-tracking-map.gif) |
-| **4. Plain-English Email Alerts**<br>Automated AWS SNS notifications delivered cleanly to subscribers at every stage of the rescue. | ![Notifications Preview](docs/media/04-notifications.png) |
-
----
 
 ## ✨ Key Features
 
